@@ -46,7 +46,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:contentDescription="Listen"
-            android:src="@android:drawable/ic_btn_speak_own" />
+            android:src="@drawable/ic_mic" />
 
         <EditText
             android:id="@+id/input"
