@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SAMIRA</string>
+    <string name="action_send">Send</string>
+    <string name="hint_message">Message SAMIRA… (voice ke liye mic dabao)</string>
+    <string name="voice_listen">Listen</string>
+    <string name="voice_stop">Stop</string>
+    <string name="settings_title">Settings</string>
+    <string name="llm_api_key">LLM API Key</string>
+    <string name="llm_base_url">LLM Base URL</string>
+    <string name="llm_model">LLM Model</string>
+    <string name="search_api_key">Web Search API Key</string>
+    <string name="search_base_url">Web Search Base URL</string>
+    <string name="save">Save</string>
+    <string name="permissions_hint">Phone controls need permissions. Enable Accessibility for screen automation in Settings.</string>
+</resources>
