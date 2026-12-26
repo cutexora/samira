@@ -25,11 +25,11 @@ class VoiceController(private val context: Context) {
                 override fun onReadyForSpeech(params: android.os.Bundle?) {
                     onListeningChange?.invoke(true)
                 }
-                override fun onBeginningOfSpeech() = onListeningChange?.invoke(true)
+                override fun onBeginningOfSpeech() { onListeningChange?.invoke(true) }
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() = onListeningChange?.invoke(false)
-                override fun onError(error: Int) = onListeningChange?.invoke(false)
+                override fun onEndOfSpeech() { onListeningChange?.invoke(false) }
+                override fun onError(error: Int) { onListeningChange?.invoke(false) }
                 override fun onResults(results: android.os.Bundle?) {
                     onListeningChange?.invoke(false)
                     val rs = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)

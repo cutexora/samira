@@ -132,10 +132,10 @@ object PhoneController {
     /** Toggle common settings via intents (user confirms in Settings). */
     fun openSettings(ctx: android.content.Context, kind: String): Boolean {
         val i = when (kind.lowercase()) {
-            "wifi" -> Intent(Settings.PanelWIFI)
-            "bluetooth" -> Intent(Settings.PanelBluetooth)
-            "brightness" -> Intent(Settings.PanelBrightness)
-            "quiet" -> Intent(Settings.PanelSounds)
+            "wifi" -> Intent(Settings.ACTION_WIFI_SETTINGS)
+            "bluetooth" -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            "brightness" -> Intent(Settings.ACTION_DISPLAY_SETTINGS)
+            "quiet" -> Intent(Settings.ACTION_SOUND_SETTINGS)
             "location" -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
             "apps" -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:" + ctx.packageName))
             else -> Intent(Settings.ACTION_SETTINGS)

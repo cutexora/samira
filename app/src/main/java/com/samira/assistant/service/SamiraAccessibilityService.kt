@@ -81,7 +81,7 @@ class SamiraAccessibilityService : AccessibilityService() {
         val service = instance ?: return false
         val path = android.graphics.Path().apply { moveTo(x.toFloat(), y.toFloat()) }
         val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.Stroke(path, SystemClock.uptimeMillis(), 100))
+            .addStroke(GestureDescription.StrokeDescription(path, SystemClock.uptimeMillis(), 100))
             .build()
         return service.dispatchGesture(gesture, null, null)
     }
@@ -96,7 +96,7 @@ class SamiraAccessibilityService : AccessibilityService() {
             AccessibilityNodeInfo.ACTION_SET_TEXT,
             Bundle().apply {
                 putCharSequence(
-                    AccessibilityNodeInfo.ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
                     text
                 )
             }

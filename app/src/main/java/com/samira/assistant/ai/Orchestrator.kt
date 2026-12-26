@@ -188,7 +188,7 @@ class Orchestrator(
             "who is", "what is", "weather", "price", "score", "headline"
         )
 
-        private const val SYSTEM_PROMPT = """
+        private val SYSTEM_PROMPT = """
             You are SAMIRA, an automated responsive intelligent assistant and knowledgeable companion.
             You are bilingual: respond naturally in English or Hinglish (Hindi in Latin script) matching the user's language.
             You can control the user's phone (send SMS, make calls, open apps, change volume, open settings, tap/type on screen).
