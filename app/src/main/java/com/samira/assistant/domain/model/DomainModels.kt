@@ -1,6 +1,6 @@
-package com.samira.assistant.domain.model
+package com.samira.assistant.data.model
 
-data class ChatItem(
+data class ChatMessage(
     val id: Long,
     val role: String, // "user" | "assistant"
     val content: String,

@@ -1,99 +1,172 @@
 package com.samira.assistant.data.repository
 
 import android.content.Context
-import com.samira.assistant.data.dao.AppDao.ChatDao
-import com.samira.assistant.data.dao.AppDao.MemoryDao
-import com.samira.assistant.data.dao.AppDao.ReminderDao
-import com.samira.assistant.data.dao.AppDao.ActionDao
-import com.samira.assistant.data.dao.AppDao.SettingDao
-import com.samira.assistant.data.local.AppDatabase
-import com.samira.assistant.data.model.ChatMessageEntity
-import com.samira.assistant.data.model.DeviceActionEntity
-import com.samira.assistant.data.model.MemoryEntity
-import com.samira.assistant.data.model.ReminderEntity
-import com.samira.assistant.data.model.SettingEntity
-import kotlinx.coroutines.flow.Flow
+import android.content.SharedPreferences
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import java.util.*
 
-class AppRepository(
-    private val chatDao: ChatDao,
-    private val memoryDao: MemoryDao,
-    private val reminderDao: ReminderDao,
-    private val actionDao: ActionDao,
-    private val settingDao: SettingDao
-) {
+class AppRepository(private val context: Context) {
+
+    private const val PREFS_NAME = "samira_app"
+    private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val editor: SharedPreferences.Editor = prefs.edit()
+    private val gson = Gson()
 
     companion object {
         @Volatile private var INSTANCE: AppRepository? = null
 
         fun getInstance(context: Context): AppRepository {
             return INSTANCE ?: synchronized(this) {
-                val db = AppDatabase.getInstance(context)
-                INSTANCE = AppRepository(
-                    db.chatDao(),
-                    db.memoryDao(),
-                    db.reminderDao(),
-                    db.actionDao(),
-                    db.settingDao()
-                )
-                INSTANCE!!
+                INSTANCE ?: AppRepository(context.applicationContext).also { INSTANCE = it }
             }
         }
     }
 
-    // Chat
-    fun getChatHistory(): Flow<List<ChatMessageEntity>> = chatDao.getAll()
-    suspend fun getRecentChat(): List<ChatMessageEntity> = chatDao.getRecent()
-    suspend fun insertMessage(role: String, content: String): Long =
-        chatDao.insert(ChatMessageEntity(role = role, content = content))
-    suspend fun insertExchange(userText: String, assistantText: String) =
-        chatDao.insertUserAndReply(userText, assistantText)
-    suspend fun clearChat() = chatDao.clearAll()
-
-    // Memory
-    suspend fun saveMemory(key: String, value: String) =
-        memoryDao.upsert(MemoryEntity(key = key, value = value))
-    suspend fun getMemory(key: String): String? = memoryDao.getValue(key)
-    suspend fun getAllMemory(): List<MemoryEntity> = memoryDao.getAll()
-    suspend fun deleteMemory(key: String) = memoryDao.delete(key)
-    suspend fun clearMemory() = memoryDao.clearAll()
-
-    // Reminders
-    fun getPendingReminders(): Flow<List<ReminderEntity>> = reminderDao.getPending()
-    suspend fun insertReminder(title: String, scheduledAt: Long): Long =
-        reminderDao.insert(ReminderEntity(title = title, scheduledAt = scheduledAt))
-    suspend fun markReminderCompleted(id: Long) = reminderDao.markCompleted(id)
-    suspend fun deleteReminder(id: Long) = reminderDao.delete(id)
-    suspend fun getAllReminders(): List<ReminderEntity> = reminderDao.getAll()
-
-    // Device Actions
-    suspend fun insertDeviceAction(type: String, target: String, params: String): Long =
-        actionDao.insert(DeviceActionEntity(actionType = type, target = target, parameters = params))
-    suspend fun markActionSuccess(id: Long) = actionDao.markSuccess(id)
-    suspend fun markActionFailed(id: Long) = actionDao.markFailed(id)
-    suspend fun getRecentActions(): List<DeviceActionEntity> = actionDao.getRecent()
-
-    // Settings
-    suspend fun saveSetting(key: String, value: String) =
-        settingDao.upsert(SettingEntity(key = key, value = value))
-    suspend fun getSetting(key: String): String? = settingDao.getValue(key)
-    suspend fun deleteSetting(key: String) = settingDao.delete(key)
-
-    // LLM Provider Config
-    suspend fun saveProviderConfig(config: com.samira.assistant.domain.model.LlmProviderConfig) {
-        saveSetting("llm_provider", config.provider.id)
-        saveSetting("llm_api_key", config.apiKey)
-        saveSetting("llm_base_url", config.baseUrl)
-        saveSetting("llm_model", config.model)
+    // ---------- Chat ----------
+    fun saveChatMessage(role: String, content: String) {
+        val key = "chat_${System.currentTimeMillis()}"
+        val json = gson.toJson(mapOf("role" to role, "content" to content, "ts" to System.currentTimeMillis()))
+        editor.putString(key, json).apply()
     }
 
-    suspend fun getProviderConfig(): com.samira.assistant.domain.model.LlmProviderConfig {
-        val providerId = getSetting("llm_provider") ?: "openai"
-        val provider = com.samira.assistant.domain.model.LlmProvider.fromId(providerId)
-        return com.samira.assistant.domain.model.LlmProviderConfig(
-            provider = provider,
-            apiKey = getSetting("llm_api_key") ?: "",
-            baseUrl = getSetting("llm_base_url") ?: provider.defaultBaseUrl(),
-            model = getSetting("llm_model") ?: provider.defaultModel()
+    fun getChatHistory(): List<Map<String, String>> {
+        return prefs.all.keys
+            .filter { it.startsWith("chat_") }
+            .mapNotNull { key ->
+                prefs.getString(key, null)?.let {
+                    val map = gson.fromJson(it, object : TypeToken<Map<String, String>>() {}.type)
+                    map?.let { it["ts"]?.let { ts -> Pair(it, ts.toLong()) } ?: null }?.let { (m, ts) ->
+                        m + ("ts" to ts.toString())
+                    }
+                }
+            }
+            .sortedByDescending { it["ts"]?.toLongOrNull() ?: 0L }
+            .take(50)
+    }
+
+    fun clearChat() {
+        prefs.all.keys.filter { it.startsWith("chat_") }.forEach { editor.remove(it) }
+        editor.apply()
+    }
+
+    // ---------- Memory ----------
+    fun saveMemory(key: String, value: String) {
+        editor.putString("mem_$key", value).apply()
+    }
+
+    fun getMemory(key: String): String? = prefs.getString("mem_$key", null)
+
+    fun getAllMemory(): Map<String, String> {
+        return prefs.all.keys
+            .filter { it.startsWith("mem_") }
+            .associate { key -> key.removePrefix("mem_") to prefs.getString(key, "")!! }
+    }
+
+    fun deleteMemory(key: String) {
+        editor.remove("mem_$key").apply()
+    }
+
+    fun clearMemory() {
+        prefs.all.keys.filter { it.startsWith("mem_") }.forEach { editor.remove(it) }
+        editor.apply()
+    }
+
+    // ---------- Reminders ----------
+    fun saveReminder(title: String, scheduledAt: Long): Long {
+        val id = System.currentTimeMillis()
+        editor.putString("rem_$id", gson.toJson(mapOf("title" to title, "at" to scheduledAt))).apply()
+        return id
+    }
+
+    fun getPendingReminders(): List<Map<String, Any>> {
+        return prefs.all.keys
+            .filter { it.startsWith("rem_") }
+            .mapNotNull { key ->
+                prefs.getString(key, null)?.let {
+                    gson.fromJson(it, object : TypeToken<Map<String, Any>>() {}.type)
+                }?.let { map ->
+                    map + ("id" to key.removePrefix("rem_"))
+                }
+            }
+            .sortedByDescending { it["at"] as? Long ?: 0L }
+    }
+
+    fun markReminderCompleted(id: Long) {
+        editor.remove("rem_$id").apply()
+    }
+
+    fun deleteReminder(id: Long) {
+        editor.remove("rem_$id").apply()
+    }
+
+    // ---------- Device Actions ----------
+    fun logDeviceAction(type: String, target: String, params: String): Long {
+        val id = System.currentTimeMillis()
+        editor.putString("act_$id", gson.toJson(mapOf("type" to type, "target" to target, "params" to params, "status" to "pending", "ts" to System.currentTimeMillis()))).apply()
+        return id
+    }
+
+    fun markActionSuccess(id: Long) {
+        val key = "act_$id"
+        val json = prefs.getString(key, null) ?: return
+        val map = gson.fromJson(json, object : TypeToken<Map<String, Any>>() {}.type) ?: return
+        map["status"] = "success"
+        editor.putString(key, gson.toJson(map)).apply()
+    }
+
+    fun markActionFailed(id: Long) {
+        val key = "act_$id"
+        val json = prefs.getString(key, null) ?: return
+        val map = gson.fromJson(json, object : TypeToken<Map<String, Any>>() {}.type) ?: return
+        map["status"] = "failed"
+        editor.putString(key, gson.toJson(map)).apply()
+    }
+
+    fun getRecentActions(): List<Map<String, Any>> {
+        return prefs.all.keys
+            .filter { it.startsWith("act_") }
+            .mapNotNull { key ->
+                prefs.getString(key, null)?.let {
+                    gson.fromJson(it, object : TypeToken<Map<String, Any>>() {}.type)
+                }?.let { map ->
+                    map + ("id" to key.removePrefix("act_"))
+                }
+            }
+            .sortedByDescending { it["ts"] as? Long ?: 0L }
+            .take(50)
+    }
+
+    // ---------- Settings ----------
+    fun saveSetting(key: String, value: String) {
+        editor.putString("set_$key", value).apply()
+    }
+
+    fun getSetting(key: String): String? = prefs.getString("set_$key", null)
+
+    fun deleteSetting(key: String) {
+        editor.remove("set_$key").apply()
+    }
+
+    // ---------- LLM Provider Config ----------
+    fun saveProviderConfig(providerId: String, apiKey: String, baseUrl: String, model: String) {
+        editor.putString("llm_provider", providerId)
+            .putString("llm_api_key", apiKey)
+            .putString("llm_base_url", baseUrl)
+            .putString("llm_model", model)
+            .apply()
+    }
+
+    fun getProviderConfig(): Map<String, String> {
+        return mapOf(
+            "provider" to prefs.getString("llm_provider", "openai"),
+            "apiKey" to prefs.getString("llm_api_key", ""),
+            "baseUrl" to prefs.getString("llm_base_url", ""),
+            "model" to prefs.getString("llm_model", "")
         )
+    }
+
+    fun clearAll() {
+        editor.clear().apply()
     }
 }

@@ -89,5 +89,4 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.8.2")
     implementation("androidx.fragment:fragment-ktx:1.6.2")
     implementation("androidx.browser:browser:1.5.0")
-    ksp("androidx.room:room-compiler:2.6.1")
 }
