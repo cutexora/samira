@@ -7,7 +7,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.samira.assistant.data.repository.AppRepository
-import com.samira.assistant.domain.gateway.LlmGateway
+import com.samira.assistant.domain.usecase.LlmGateway
 import com.samira.assistant.domain.usecase.ChatOrchestratorUseCase
 import com.samira.assistant.domain.usecase.ClearChatUseCase
 import com.samira.assistant.domain.usecase.GetAppConfigUseCase

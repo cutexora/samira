@@ -15,8 +15,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.samira.assistant.R
 import com.samira.assistant.data.repository.AppRepository
-import com.samira.assistant.domain.gateway.LlmGateway
-import com.samira.assistant.domain.gateway.SearchGateway
+import com.samira.assistant.domain.usecase.LlmGateway
+import com.samira.assistant.domain.usecase.SearchGateway
 import com.samira.assistant.domain.usecase.ChatOrchestratorUseCase
 import com.samira.assistant.di.SamiraApp
 import com.samira.assistant.service.voice.VoiceController

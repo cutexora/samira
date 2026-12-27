@@ -7,7 +7,7 @@ import android.os.IBinder
 import android.telephony.SmsManager
 import android.util.Log
 import androidx.core.content.ContextCompat
-import com.samira.assistant.domain.gateway.PhoneGateway
+import com.samira.assistant.domain.usecase.PhoneGateway
 
 class PhoneControlService : Service(), PhoneGateway {
 

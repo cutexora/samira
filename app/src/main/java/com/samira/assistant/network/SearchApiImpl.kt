@@ -3,8 +3,8 @@ package com.samira.assistant.network
 import android.content.Context
 import com.google.gson.JsonArray
 import com.google.gson.JsonParser
-import com.samira.assistant.domain.gateway.SearchGateway
-import com.samira.assistant.domain.gateway.SearchResponse
+import com.samira.assistant.domain.usecase.SearchGateway
+import com.samira.assistant.domain.usecase.SearchResponse
 import com.samira.assistant.domain.model.SearchResult
 import okhttp3.OkHttpClient
 import okhttp3.Request

@@ -1,8 +1,5 @@
 package com.samira.assistant.domain.usecase
 
-import com.samira.assistant.domain.gateway.LlmGateway
-import com.samira.assistant.domain.gateway.LlmMessage
-import com.samira.assistant.domain.gateway.SearchGateway
 import com.samira.assistant.domain.model.SearchResult
 
 /** Orchestrates a chat turn: optional web search enrichment then LLM response. */
@@ -27,7 +24,7 @@ class ChatOrchestratorUseCase(
             val searchResult = try {
                 searchGateway.search(userText)
             } catch (e: Exception) {
-                com.samira.assistant.domain.usecase.SearchResponse(emptyList(), e.message)
+                SearchResponse(emptyList(), e.message)
             }
             if (searchResult.error == null && searchResult.results.isNotEmpty()) {
                 searchContext = searchResult.results.joinToString("\n") {

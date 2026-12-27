@@ -5,9 +5,9 @@ import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import com.samira.assistant.domain.gateway.LlmGateway
-import com.samira.assistant.domain.gateway.LlmMessage
-import com.samira.assistant.domain.gateway.LlmResponse
+import com.samira.assistant.domain.usecase.LlmGateway
+import com.samira.assistant.domain.usecase.LlmMessage
+import com.samira.assistant.domain.usecase.LlmResponse
 import com.samira.assistant.domain.model.LlmProvider
 import com.samira.assistant.domain.model.LlmProviderConfig
 import okhttp3.MediaType.Companion.toMediaType

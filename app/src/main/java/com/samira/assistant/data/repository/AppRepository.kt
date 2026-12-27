@@ -180,11 +180,11 @@ class AppRepository(private val context: Context) {
     }
 
     fun getProviderConfig(): Map<String, String> {
-        return mapOf(
-            "provider" to prefs.getString("llm_provider", "openai") ?: "openai",
-            "apiKey" to prefs.getString("llm_api_key", "") ?: "",
-            "baseUrl" to prefs.getString("llm_base_url", "") ?: "",
-            "model" to prefs.getString("llm_model", "") ?: ""
+        return hashMapOf(
+            "provider" to (prefs.getString("llm_provider", "openai") ?: "openai"),
+            "apiKey" to (prefs.getString("llm_api_key", "") ?: ""),
+            "baseUrl" to (prefs.getString("llm_base_url", "") ?: ""),
+            "model" to (prefs.getString("llm_model", "") ?: "")
         )
     }
 
