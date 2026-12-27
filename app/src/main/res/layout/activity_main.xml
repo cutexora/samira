@@ -51,7 +51,7 @@
             android:layout_height="52dp"
             android:background="@drawable/bubble_user"
             android:contentDescription="@string/voice_listen"
-            android:src="@android:drawable/ic_btn_speak_own"
+            android:src="@drawable/ic_mic"
             android:tint="@android:color/white" />
 
         <EditText
