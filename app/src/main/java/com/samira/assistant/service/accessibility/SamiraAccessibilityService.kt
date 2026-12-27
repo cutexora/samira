@@ -78,7 +78,7 @@ class SamiraAccessibilityService : AccessibilityService() {
     }
 
     fun typeText(text: String): Boolean {
-        val root = instance?.root ?: return false
+        val root = instance?.rootInActiveWindow ?: return false
         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
         if (!focused.isFocused) {
             focused.recycle()
