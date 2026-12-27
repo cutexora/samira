@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("androidx.navigation.safeargs")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -18,14 +19,14 @@ android {
     }
 
     signingConfigs {
-        debug {
-            storeFile(rootProject.file("debug.keystore"))
-            storePassword "android"
-            keyAlias "androiddebugkey"
-            keyPassword "android"
+        create("debug") {
+            storeFile = rootProject.file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
         create("release") {
-            storeFile(rootProject.file("release.keystore"))
+            storeFile = rootProject.file("release.keystore")
             storePassword = System.getenv("SAMIRA_RELEASE_STORE_PASSWORD") ?: ""
             keyAlias = System.getenv("SAMIRA_RELEASE_KEY_ALIAS") ?: ""
             keyPassword = System.getenv("SAMIRA_RELEASE_KEY_PASSWORD") ?: ""
@@ -67,11 +68,6 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1,LGPL3.0}"
-        }
-    }
-    sourceSets {
-        getByName("main") {
-            res.srcDirs("src/main/res")
         }
     }
 }
