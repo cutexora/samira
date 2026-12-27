@@ -111,10 +111,10 @@ class PhoneControlService : Service(), PhoneGateway {
     override suspend fun openSettings(kind: String): Boolean {
         val ctx = context ?: return false
         val i = when (kind.lowercase()) {
-            "wifi" -> android.content.Intent(android.provider.Settings.PanelWIFI)
-            "bluetooth" -> android.content.Intent(android.provider.Settings.PanelBluetooth)
-            "brightness" -> android.content.Intent(android.provider.Settings.PanelBrightness)
-            "quiet" -> android.content.Intent(android.provider.Settings.PanelSounds)
+            "wifi" -> android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
+            "bluetooth" -> android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+            "brightness" -> android.content.Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS)
+            "quiet" -> android.content.Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)
             "location" -> android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
             "apps" -> android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                 .setData(android.net.Uri.parse("package:${ctx.packageName}"))

@@ -43,18 +43,19 @@ class SettingsActivity : AppCompatActivity() {
         // Setup provider spinner
         val providers = LlmProvider.values()
         val adapter = ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item,
-            providers.map { it.name })
+            providers.map { it.displayName })
         providerSpinner.adapter = adapter
 
         lifecycleScope.launch {
             val config = repository.getProviderConfig()
             // Set spinner selection
+            val currentProvider = config["provider"] ?: "openai"
             providers.forEachIndexed { index, p ->
-                if (p == config.provider) providerSpinner.setSelection(index)
+                if (p.id == currentProvider) providerSpinner.setSelection(index)
             }
-            llmKey.setText(config.apiKey)
-            llmBase.setText(config.baseUrl)
-            llmModel.setText(config.model)
+            llmKey.setText(config["apiKey"] ?: "")
+            llmBase.setText(config["baseUrl"] ?: "")
+            llmModel.setText(config["model"] ?: "")
             searchKey.setText(repository.getSetting("search_api_key") ?: "")
             searchBase.setText(repository.getSetting("search_base_url") ?: "https://api.serpapi.com/search")
         }
@@ -64,8 +65,8 @@ class SettingsActivity : AppCompatActivity() {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val selected = LlmProvider.values()[position]
                 lifecycleScope.launch {
-                    llmBase.setText(selected.defaultBaseUrl())
-                    llmModel.setText(selected.defaultModel())
+                    llmBase.setText(LlmProvider.defaultBaseUrl(selected))
+                    llmModel.setText(LlmProvider.defaultModel(selected))
                 }
             }
 
@@ -78,13 +79,12 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<Button>(R.id.save_settings).setOnClickListener {
             lifecycleScope.launch {
                 val selectedProvider = LlmProvider.values()[providerSpinner.selectedItemPosition]
-                val config = LlmProviderConfig(
-                    provider = selectedProvider,
-                    apiKey = llmKey.text.toString().trim(),
-                    baseUrl = llmBase.text.toString().trim().ifEmpty { selectedProvider.defaultBaseUrl() },
-                    model = llmModel.text.toString().trim().ifEmpty { selectedProvider.defaultModel() }
+                repository.saveProviderConfig(
+                    selectedProvider.id,
+                    llmKey.text.toString().trim(),
+                    llmBase.text.toString().trim().ifEmpty { LlmProvider.defaultBaseUrl(selectedProvider) },
+                    llmModel.text.toString().trim().ifEmpty { LlmProvider.defaultModel(selectedProvider) }
                 )
-                repository.saveProviderConfig(config)
                 repository.saveSetting("search_api_key", searchKey.text.toString().trim())
                 repository.saveSetting("search_base_url", searchBase.text.toString().trim().ifEmpty { "https://api.serpapi.com/search" })
             }
