@@ -113,7 +113,7 @@ class MainViewModel(
     fun saveReminder(title: String, scheduledAt: Long) {
         viewModelScope.launch {
             val id = SaveReminderUseCase(repository).invoke(title, scheduledAt)
-            Toast.makeText(application, "Reminder set: $title", Toast.LENGTH_SHORT).show()
+            Toast.makeText(getApplication(), "Reminder set: $title", Toast.LENGTH_SHORT).show()
         }
     }
 

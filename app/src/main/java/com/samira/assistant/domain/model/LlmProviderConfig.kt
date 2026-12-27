@@ -1,7 +1,7 @@
 package com.samira.assistant.domain.model
 
 /** Supported LLM providers. */
-enum class LlmProvider(val id: String, override val displayName: String) {
+enum class LlmProvider(val id: String, val displayName: String) {
     OPENAI("openai", "OpenAI"),
     GEMINI("gemini", "Google Gemini"),
     OPENROUTER("openrouter", "OpenRouter"),

@@ -35,7 +35,7 @@ class ChatAdapter : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
             time.text = date
             val bubbleBg = if (item.role == "user") R.drawable.bubble_user else R.drawable.bubble_ai
             bubble.setBackgroundResource(bubbleBg)
-            val params = view.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            val params = itemView.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             if (item.role == "user") {
                 params.endToStart = 0
                 params.startToStart = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -45,7 +45,7 @@ class ChatAdapter : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
                 params.endToEnd = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                 params.horizontalBias = 0.3f
             }
-            view.layoutParams = params
+            itemView.layoutParams = params
         }
     }
 
