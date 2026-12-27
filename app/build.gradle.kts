@@ -19,12 +19,6 @@ android {
     }
 
     signingConfigs {
-        create("debug") {
-            storeFile = rootProject.file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
         create("release") {
             storeFile = rootProject.file("release.keystore")
             storePassword = System.getenv("SAMIRA_RELEASE_STORE_PASSWORD") ?: ""
@@ -35,7 +29,6 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
