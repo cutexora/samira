@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_settings"
+        android:icon="@drawable/ic_settings"
+        android:title="@string/menu_settings"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_reminders"
+        android:icon="@drawable/ic_reminder"
+        android:title="@string/menu_reminders"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_memory"
+        android:icon="@drawable/ic_memory"
+        android:title="@string/menu_memory"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_auto_speak"
+        android:checkable="true"
+        android:title="@string/menu_auto_speak"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_clear_chat"
+        android:icon="@drawable/ic_delete"
+        android:title="@string/clear_chat"
+        app:showAsAction="never" />
+</menu>

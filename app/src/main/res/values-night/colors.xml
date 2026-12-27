@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand -->
+    <color name="samira_primary">#8B7EFF</color>
+    <color name="samira_primary_dark">#6D5DFC</color>
+    <color name="samira_primary_container">#25204D</color>
+    <color name="samira_on_primary">#0F0C29</color>
+    <color name="samira_on_primary_container">#E6E3FF</color>
+
+    <color name="samira_secondary">#22D3EE</color>
+    <color name="samira_secondary_container">#102E38</color>
+    <color name="samira_tertiary">#F472B6</color>
+
+    <!-- Dark Surfaces -->
+    <color name="samira_background">#0B0E17</color>
+    <color name="samira_surface">#141826</color>
+    <color name="samira_surface_variant">#1D2336</color>
+    <color name="samira_surface_elevated">#1A1F31</color>
+    <color name="samira_outline">#2A3147</color>
+    <color name="samira_outline_subtle">#1F2538</color>
+
+    <!-- Text -->
+    <color name="samira_text_primary">#F1F5F9</color>
+    <color name="samira_text_secondary">#94A3B8</color>
+    <color name="samira_text_tertiary">#64748B</color>
+    <color name="samira_text_user">#FFFFFF</color>
+    <color name="samira_text_ai">#F1F5F9</color>
+
+    <!-- Chat Bubbles -->
+    <color name="samira_bubble_user">#5B4DF7</color>
+    <color name="samira_bubble_user_end">#7C3AED</color>
+    <color name="samira_bubble_ai">#171C2C</color>
+
+    <!-- Semantic -->
+    <color name="samira_success">#34D399</color>
+    <color name="samira_success_bg">#112A24</color>
+    <color name="samira_warning">#FBBF24</color>
+    <color name="samira_warning_bg">#2B2210</color>
+    <color name="samira_error">#F87171</color>
+    <color name="samira_error_bg">#2E1518</color>
+    <color name="samira_listening">#FB7185</color>
+    <color name="samira_listening_bg">#2D151D</color>
+
+    <!-- Icon / Status -->
+    <color name="samira_status_bar">#0B0E17</color>
+    <color name="samira_nav_bar">#141826</color>
+</resources>

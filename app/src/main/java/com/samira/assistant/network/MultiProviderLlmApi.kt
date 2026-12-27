@@ -5,11 +5,14 @@ import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.samira.assistant.data.repository.AppRepository
+import com.samira.assistant.domain.model.LlmProvider
+import com.samira.assistant.domain.model.LlmProviderConfig
 import com.samira.assistant.domain.usecase.LlmGateway
 import com.samira.assistant.domain.usecase.LlmMessage
 import com.samira.assistant.domain.usecase.LlmResponse
-import com.samira.assistant.domain.model.LlmProvider
-import com.samira.assistant.domain.model.LlmProviderConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -19,44 +22,51 @@ import java.util.concurrent.TimeUnit
 class MultiProviderLlmApi(private val context: Context) : LlmGateway {
 
     private val gson = Gson()
+    private val repository by lazy { AppRepository.getInstance(context) }
 
-    override suspend fun chat(messages: List<LlmMessage>): LlmResponse {
-        return try {
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+
+    override suspend fun chat(messages: List<LlmMessage>): LlmResponse = withContext(Dispatchers.IO) {
+        try {
             val config = loadConfig()
-            if (!config.isEnabled || config.apiKey.isBlank() && config.provider != LlmProvider.OLLAMA) {
-                return LlmResponse("", "LLM API key not configured. Please set it in Settings.")
+            if (!config.isEnabled || (config.apiKey.isBlank() && config.provider != LlmProvider.OLLAMA)) {
+                return@withContext LlmResponse(
+                    "",
+                    "LLM API key not configured. Open Settings to add your ${config.provider.displayName} key."
+                )
             }
 
-            val client = OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(120, TimeUnit.SECONDS)
-                .build()
-
             when (config.provider) {
-                LlmProvider.GEMINI, LlmProvider.GOOGLE -> callGoogleGemini(client, config, messages)
-                LlmProvider.OLLAMA -> callOllama(client, config, messages)
-                else -> callOpenAiCompatible(client, config, messages)
+                LlmProvider.GEMINI, LlmProvider.GOOGLE -> callGoogleGemini(config, messages)
+                LlmProvider.OLLAMA -> callOllama(config, messages)
+                else -> callOpenAiCompatible(config, messages)
             }
         } catch (e: Exception) {
             LlmResponse("", e.message ?: "Unknown LLM error")
         }
     }
 
-    private suspend fun loadConfig(): LlmProviderConfig {
-        val prefs = context.getSharedPreferences("samira_settings", Context.MODE_PRIVATE)
-        val providerId = prefs.getString("llm_provider", "openai") ?: "openai"
-        val provider = LlmProvider.fromId(providerId)
+    private fun loadConfig(): LlmProviderConfig {
+        val map = repository.getProviderConfig()
+        val provider = LlmProvider.fromId(map["provider"] ?: LlmProvider.OPENAI.id)
+        val baseUrl = (map["baseUrl"] ?: "").ifBlank { LlmProvider.defaultBaseUrl(provider) }
+        val model = (map["model"] ?: "").ifBlank { LlmProvider.defaultModel(provider) }
         return LlmProviderConfig(
             provider = provider,
-            apiKey = prefs.getString("llm_api_key", "") ?: "",
-            baseUrl = prefs.getString("llm_base_url", "") ?: LlmProvider.defaultBaseUrl(provider),
-            model = prefs.getString("llm_model", "") ?: LlmProvider.defaultModel(provider)
+            apiKey = map["apiKey"] ?: "",
+            baseUrl = baseUrl,
+            model = model
         )
     }
 
     /** OpenAI, OpenRouter, DeepSeek, Grok, Custom - all use /chat/completions with Bearer auth. */
-    private suspend fun callOpenAiCompatible(
-        client: OkHttpClient,
+    private fun callOpenAiCompatible(
         config: LlmProviderConfig,
         messages: List<LlmMessage>
     ): LlmResponse {
@@ -87,28 +97,28 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
             .post(body)
             .build()
 
-        client.newCall(request).execute().use { response ->
+        httpClient.newCall(request).execute().use { response ->
             val text = response.body?.string() ?: ""
             if (!response.isSuccessful) {
-                return LlmResponse("", "LLM HTTP ${response.code}: $text")
+                return LlmResponse("", "LLM HTTP ${response.code}: ${extractErrorMessage(text)}")
             }
             return parseOpenAiResponse(text)
         }
     }
 
     /** Google Gemini / Google AI - uses generateContent endpoint with X-Goog-Api-Key header. */
-    private suspend fun callGoogleGemini(
-        client: OkHttpClient,
+    private fun callGoogleGemini(
         config: LlmProviderConfig,
         messages: List<LlmMessage>
     ): LlmResponse {
         val baseUrl = config.baseUrl.trimEnd('/')
         val model = config.model
-        val url = "$baseUrl/models/$model:generateContent?key=${config.apiKey}"
+        val url = "$baseUrl/models/$model:generateContent"
 
-        // Convert messages to Gemini format
+        val systemMsg = messages.firstOrNull { it.role == "system" }?.content
         val contents = JsonArray()
         for (msg in messages) {
+            if (msg.role == "system") continue
             val obj = JsonObject()
             obj.addProperty("role", if (msg.role == "assistant") "model" else "user")
             val parts = JsonArray()
@@ -118,7 +128,17 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
             obj.add("parts", parts)
             contents.add(obj)
         }
+
         val root = JsonObject()
+        if (!systemMsg.isNullOrBlank()) {
+            val sysObj = JsonObject()
+            val sysParts = JsonArray()
+            val sysPart = JsonObject()
+            sysPart.addProperty("text", systemMsg)
+            sysParts.add(sysPart)
+            sysObj.add("parts", sysParts)
+            root.add("system_instruction", sysObj)
+        }
         root.add("contents", contents)
 
         val body = gson.toJson(root).toRequestBody("application/json".toMediaType())
@@ -129,18 +149,17 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
             .post(body)
             .build()
 
-        client.newCall(request).execute().use { response ->
+        httpClient.newCall(request).execute().use { response ->
             val text = response.body?.string() ?: ""
             if (!response.isSuccessful) {
-                return LlmResponse("", "Gemini HTTP ${response.code}: $text")
+                return LlmResponse("", "Gemini HTTP ${response.code}: ${extractErrorMessage(text)}")
             }
             return parseGeminiResponse(text)
         }
     }
 
     /** Ollama - local, /api/chat, no auth typically. */
-    private suspend fun callOllama(
-        client: OkHttpClient,
+    private fun callOllama(
         config: LlmProviderConfig,
         messages: List<LlmMessage>
     ): LlmResponse {
@@ -166,13 +185,25 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
             .post(body)
             .build()
 
-        client.newCall(request).execute().use { response ->
+        httpClient.newCall(request).execute().use { response ->
             val text = response.body?.string() ?: ""
             if (!response.isSuccessful) {
-                return LlmResponse("", "Ollama HTTP ${response.code}: $text")
+                return LlmResponse("", "Ollama HTTP ${response.code}: ${extractErrorMessage(text)}")
             }
             return parseOllamaResponse(text)
         }
+    }
+
+    private fun extractErrorMessage(raw: String): String {
+        return runCatching {
+            val json = JsonParser.parseString(raw).asJsonObject
+            val errObj = json.get("error")
+            when {
+                errObj == null -> raw.take(180)
+                errObj.isJsonObject -> errObj.asJsonObject.get("message")?.asString ?: raw.take(180)
+                else -> errObj.asString
+            }
+        }.getOrElse { raw.take(180) }
     }
 
     private fun parseOpenAiResponse(text: String): LlmResponse {

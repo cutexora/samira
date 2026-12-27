@@ -1,28 +1,127 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SAMIRA</string>
-    <string name="onboarding_subtitle">Your intelligent companion. Voice-first, bilingual, always with you.</string>
+    <string name="app_tagline">Your AI Companion</string>
+    <string name="app_version_label">Version 1.1.0</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_badge">INTELLIGENT AI COMPANION</string>
+    <string name="onboarding_title">Meet SAMIRA</string>
+    <string name="onboarding_subtitle">Voice-first, bilingual (English &amp; Hinglish), and deeply integrated with your phone.</string>
+    <string name="onboarding_feat_1_title">Multi-Provider AI</string>
+    <string name="onboarding_feat_1_desc">Connect OpenAI, Gemini, DeepSeek, OpenRouter, Grok, or local Ollama.</string>
+    <string name="onboarding_feat_2_title">Voice-First Companion</string>
+    <string name="onboarding_feat_2_desc">Speak naturally in English or Hinglish with instant voice replies.</string>
+    <string name="onboarding_feat_3_title">Smart Phone Control</string>
+    <string name="onboarding_feat_3_desc">Open apps, set reminders, remember facts, and automate tasks safely.</string>
+    <string name="onboarding_privacy">Your API keys stay strictly on your device.</string>
     <string name="onboarding_continue">Get Started</string>
-    <string name="hint_message">Type or speak to SAMIRA…</string>
+
+    <!-- Chat Main Screen -->
+    <string name="status_online">Online</string>
+    <string name="status_listening">Listening…</string>
+    <string name="status_speaking">Speaking…</string>
+    <string name="empty_title">Hey, I\'m SAMIRA</string>
+    <string name="empty_subtitle">Ask me anything in English or Hinglish, tap the mic to talk, or try a quick action below.</string>
+    <string name="prompt_1">Aaj ki top news summarize karo</string>
+    <string name="prompt_2">Write a friendly WhatsApp reply</string>
+    <string name="prompt_3">Plan a productive morning routine</string>
+    <string name="prompt_4">Explain AI agents in simple Hinglish</string>
+
+    <string name="quick_voice">Voice</string>
+    <string name="quick_reminders">Reminders</string>
+    <string name="quick_memory">Memory</string>
+    <string name="quick_clear">Clear</string>
+
+    <string name="hint_message">Ask SAMIRA anything…</string>
     <string name="action_send">Send</string>
-    <string name="voice_listen">Listen</string>
-    <string name="voice_stop">Stop</string>
+    <string name="voice_listen">Voice input</string>
+    <string name="voice_stop">Stop listening</string>
+    <string name="voice_tap_to_stop">Listening… Tap to stop</string>
+    <string name="typing_indicator">SAMIRA is thinking…</string>
+    <string name="copy_message">Copy</string>
+    <string name="speak_message">Listen</string>
+    <string name="stop_speaking">Stop</string>
+    <string name="copied_toast">Copied to clipboard</string>
+
+    <!-- Menu & Dialogs -->
+    <string name="clear_chat">Clear Chat</string>
+    <string name="clear_chat_title">Clear conversation?</string>
+    <string name="clear_chat_message">This will permanently remove all chat messages from this device. Your saved memories and reminders will be kept.</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="done">Done</string>
+    <string name="add">Add</string>
+    <string name="save">Save Configuration</string>
+    <string name="settings_btn">Settings</string>
+    <string name="menu_auto_speak">Auto-speak replies</string>
+    <string name="menu_memory">Saved Memories</string>
+    <string name="menu_reminders">Reminders</string>
+    <string name="menu_settings">Settings</string>
+
+    <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="llm_api_key">LLM API Key</string>
-    <string name="llm_base_url">LLM Base URL</string>
-    <string name="llm_model">LLM Model</string>
-    <string name="search_api_key">Web Search API Key</string>
-    <string name="search_base_url">Web Search Base URL</string>
-    <string name="save">Save</string>
-    <string name="settings_hint">Select your LLM provider and enter API keys. Voice and phone controls work on-device.</string>
+    <string name="settings_subtitle">Configure AI models, voice, search &amp; permissions</string>
+    <string name="section_ai_provider">AI Provider</string>
+    <string name="section_ai_provider_desc">Choose your preferred language model and enter your credentials.</string>
+    <string name="provider_label">Provider</string>
+    <string name="llm_api_key">API Key</string>
+    <string name="llm_base_url">Base URL</string>
+    <string name="llm_model">Model Name</string>
+    <string name="ollama_note">Ollama runs locally — no API key required.</string>
+
+    <string name="section_web_search">Live Web Search</string>
+    <string name="section_web_search_desc">Enrich answers with real-time search results via SerpAPI.</string>
+    <string name="toggle_web_search">Enable web search</string>
+    <string name="toggle_web_search_sub">Automatically search for news, weather &amp; live info</string>
+    <string name="search_api_key">Search API Key</string>
+    <string name="search_base_url">Search Endpoint URL</string>
+
+    <string name="section_voice">Voice &amp; Experience</string>
+    <string name="toggle_auto_speak">Auto-speak replies</string>
+    <string name="toggle_auto_speak_sub">Read SAMIRA\'s answers aloud using on-device TTS</string>
+
+    <string name="section_permissions">Permissions &amp; Control</string>
+    <string name="section_permissions_desc">Manage device access for voice, calling, SMS &amp; screen automation.</string>
+    <string name="perm_mic">Microphone</string>
+    <string name="perm_mic_desc">For voice input (Speech-to-Text)</string>
+    <string name="perm_sms">SMS Messaging</string>
+    <string name="perm_sms_desc">Send text messages on command</string>
+    <string name="perm_phone">Phone Calls</string>
+    <string name="perm_phone_desc">Place calls when you ask</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="perm_notif_desc">Alert you when reminders trigger</string>
+    <string name="perm_accessibility">Accessibility Automation</string>
+    <string name="perm_accessibility_desc">Tap &amp; type on screen when requested</string>
+    <string name="status_granted">Granted</string>
+    <string name="status_enable">Enable</string>
+
+    <string name="section_data">Memory &amp; Data</string>
+    <string name="action_manage_memory">Manage Memories</string>
+    <string name="action_manage_reminders">Manage Reminders</string>
+    <string name="action_reset_all">Reset All App Data</string>
+    <string name="reset_title">Reset all app data?</string>
+    <string name="reset_message">This will erase chat history, saved memories, reminders, and API settings.</string>
+    <string name="settings_saved">Configuration saved</string>
+    <string name="settings_hint">API keys are stored locally on your device. Voice and phone controls run natively on Android.</string>
     <string name="accessibility_service_description">SAMIRA uses Accessibility Service to tap and type on your screen when you ask.</string>
-    <string name="typing_indicator">SAMIRA is typing…</string>
+
+    <!-- Bottom Sheets -->
+    <string name="memory_title">SAMIRA Memory</string>
+    <string name="memory_subtitle">Facts SAMIRA remembers about you</string>
+    <string name="memory_empty">No memories saved yet. Add a fact like your name, city, or preference.</string>
+    <string name="memory_key_hint">Label (e.g. Name, City)</string>
+    <string name="memory_value_hint">Value (e.g. Rahul, Mumbai)</string>
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_subtitle">Scheduled alerts &amp; tasks</string>
+    <string name="reminders_empty">No pending reminders. Create one below!</string>
+    <string name="reminder_title_hint">What should I remind you about?</string>
+    <string name="reminder_set">Reminder scheduled</string>
+
+    <!-- Errors & Permissions -->
     <string name="permission_microphone">Microphone permission is required for voice input.</string>
     <string name="permission_sms">SMS permission is required to send messages.</string>
     <string name="permission_call">Phone permission is required to make calls.</string>
     <string name="permission_accessibility">Accessibility permission is required for screen automation.</string>
-    <string name="error_no_llm_key">LLM API key not configured. Open Settings to add it.</string>
-    <string name="reminder_set">Reminder set</string>
-    <string name="clear_chat">Clear</string>
-    <string name="settings_btn">Settings</string>
+    <string name="error_no_llm_key">API key not configured. Tap Settings to add it.</string>
 </resources>

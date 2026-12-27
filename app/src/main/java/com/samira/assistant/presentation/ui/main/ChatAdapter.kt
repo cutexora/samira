@@ -1,58 +1,85 @@
 package com.samira.assistant.presentation.ui.main
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
 import com.samira.assistant.R
 import com.samira.assistant.domain.model.ChatItem
-import androidx.recyclerview.widget.RecyclerView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-class ChatAdapter : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
+class ChatAdapter(
+    private val onSpeakClick: (String) -> Unit
+) : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_chat, parent, false)
-        return VH(view)
+        return VH(view, onSpeakClick)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         holder.bind(getItem(position))
     }
 
-    class VH(view: View) : RecyclerView.ViewHolder(view) {
-        private val bubble: TextView = view.findViewById(R.id.bubbleText)
-        private val sender: TextView = view.findViewById(R.id.sender)
-        private val time: TextView = view.findViewById(R.id.time)
+    class VH(
+        view: View,
+        private val onSpeakClick: (String) -> Unit
+    ) : RecyclerView.ViewHolder(view) {
+        private val userContainer: LinearLayout = view.findViewById(R.id.user_container)
+        private val userText: TextView = view.findViewById(R.id.user_text)
+        private val userTime: TextView = view.findViewById(R.id.user_time)
+
+        private val aiContainer: LinearLayout = view.findViewById(R.id.ai_container)
+        private val aiText: TextView = view.findViewById(R.id.ai_text)
+        private val aiTime: TextView = view.findViewById(R.id.ai_time)
+        private val btnCopy: ImageButton = view.findViewById(R.id.btn_copy)
+        private val btnSpeak: ImageButton = view.findViewById(R.id.btn_speak)
+
+        private val timeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
 
         fun bind(item: ChatItem) {
-            bubble.text = item.content
-            sender.text = if (item.role == "user") "You" else "SAMIRA"
-            val date = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault())
-                .format(java.util.Date(item.timestamp))
-            time.text = date
-            val bubbleBg = if (item.role == "user") R.drawable.bubble_user else R.drawable.bubble_ai
-            bubble.setBackgroundResource(bubbleBg)
-            val params = itemView.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            val formattedTime = timeFormat.format(Date(item.timestamp))
             if (item.role == "user") {
-                params.endToStart = 0
-                params.startToStart = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                params.horizontalBias = 0.7f
+                userContainer.visibility = View.VISIBLE
+                aiContainer.visibility = View.GONE
+                userText.text = item.content
+                userTime.text = formattedTime
             } else {
-                params.startToStart = 0
-                params.endToEnd = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                params.horizontalBias = 0.3f
+                userContainer.visibility = View.GONE
+                aiContainer.visibility = View.VISIBLE
+                aiText.text = item.content
+                aiTime.text = formattedTime
+
+                btnCopy.setOnClickListener { v ->
+                    val ctx = v.context
+                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("SAMIRA", item.content))
+                    Toast.makeText(ctx, ctx.getString(R.string.copied_toast), Toast.LENGTH_SHORT).show()
+                }
+                btnSpeak.setOnClickListener {
+                    onSpeakClick(item.content)
+                }
             }
-            itemView.layoutParams = params
         }
     }
 
     companion object {
         val DIFF = object : DiffUtil.ItemCallback<ChatItem>() {
             override fun areItemsTheSame(oldItem: ChatItem, newItem: ChatItem): Boolean =
-                oldItem.id == newItem.id && oldItem.role == newItem.role
+                oldItem.id == newItem.id && oldItem.role == newItem.role && oldItem.timestamp == newItem.timestamp
+
             override fun areContentsTheSame(oldItem: ChatItem, newItem: ChatItem): Boolean =
                 oldItem == newItem
         }

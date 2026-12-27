@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <drawable name="ic_notification">@android:drawable/ic_dialog_info</drawable>
-    <drawable name="ic_launcher">@android:drawable/ic_dialog_info</drawable>
-    <drawable name="ic_launcher_round">@android:drawable/ic_dialog_info</drawable>
-</resources>

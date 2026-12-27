@@ -1,39 +1,51 @@
 package com.samira.assistant.network
 
 import android.content.Context
-import com.google.gson.JsonArray
 import com.google.gson.JsonParser
+import com.samira.assistant.data.repository.AppRepository
+import com.samira.assistant.domain.model.SearchResult
 import com.samira.assistant.domain.usecase.SearchGateway
 import com.samira.assistant.domain.usecase.SearchResponse
-import com.samira.assistant.domain.model.SearchResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 class SearchApiImpl(private val context: Context) : SearchGateway {
 
-    override suspend fun search(query: String): SearchResponse {
-        return try {
-            val prefs = context.getSharedPreferences("samira_settings", Context.MODE_PRIVATE)
-            val apiKey = prefs.getString("search_api_key", "") ?: ""
-            val baseUrl = (prefs.getString("search_base_url", "https://api.serpapi.com/search") ?: "https://api.serpapi.com/search").trimEnd('/')
+    private val repository by lazy { AppRepository.getInstance(context) }
+
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+
+    override suspend fun search(query: String): SearchResponse = withContext(Dispatchers.IO) {
+        try {
+            if (!repository.getBoolean("web_search_enabled", true)) {
+                return@withContext SearchResponse(emptyList(), null)
+            }
+            val apiKey = repository.getSetting("search_api_key").orEmpty().trim()
+            val baseUrl = (repository.getSetting("search_base_url")
+                .orEmpty()
+                .ifBlank { "https://api.serpapi.com/search" })
+                .trimEnd('/')
 
             if (apiKey.isBlank()) {
-                return SearchResponse(emptyList(), "Search API key not configured")
+                return@withContext SearchResponse(emptyList(), "Search API key not configured")
             }
 
-            val client = OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .build()
-
-            val url = "$baseUrl?q=${java.net.URLEncoder.encode(query, "UTF-8")}&api_key=$apiKey&num=5"
+            val url = "$baseUrl?q=${URLEncoder.encode(query, "UTF-8")}&api_key=${URLEncoder.encode(apiKey, "UTF-8")}&num=5"
             val request = Request.Builder().url(url).get().build()
 
-            client.newCall(request).execute().use { response ->
+            httpClient.newCall(request).execute().use { response ->
                 val body = response.body?.string() ?: ""
                 if (!response.isSuccessful) {
-                    return SearchResponse(emptyList(), "Search HTTP ${response.code}")
+                    return@withContext SearchResponse(emptyList(), "Search HTTP ${response.code}")
                 }
                 val results = parseSearchResults(body)
                 SearchResponse(results, null)

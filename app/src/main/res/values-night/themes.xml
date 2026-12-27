@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Samira" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/samira_primary</item>
+        <item name="colorOnPrimary">@color/samira_on_primary</item>
+        <item name="colorPrimaryContainer">@color/samira_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/samira_on_primary_container</item>
+        <item name="colorSecondary">@color/samira_secondary</item>
+        <item name="colorSecondaryContainer">@color/samira_secondary_container</item>
+        <item name="colorTertiary">@color/samira_tertiary</item>
+        <item name="colorSurface">@color/samira_surface</item>
+        <item name="colorSurfaceVariant">@color/samira_surface_variant</item>
+        <item name="colorOnSurface">@color/samira_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/samira_text_secondary</item>
+        <item name="colorOnBackground">@color/samira_text_primary</item>
+        <item name="colorOutline">@color/samira_outline</item>
+        <item name="colorError">@color/samira_error</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="android:colorBackground">@color/samira_background</item>
+        <item name="android:windowBackground">@color/samira_background</item>
+        <item name="android:statusBarColor">@color/samira_status_bar</item>
+        <item name="android:navigationBarColor">@color/samira_nav_bar</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="materialButtonStyle">@style/Widget.Samira.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Samira.Button.Outlined</item>
+    </style>
+
+    <style name="Theme.Samira.Splash" parent="Theme.Samira">
+        <item name="android:windowBackground">@drawable/samira_splash</item>
+        <item name="android:statusBarColor">@color/samira_primary_dark</item>
+        <item name="android:navigationBarColor">@color/samira_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>
