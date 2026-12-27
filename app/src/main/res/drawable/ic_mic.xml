@@ -4,6 +4,5 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path android:fillColor="#6366F1" android:pathData="M12,14 L12,2 L16,6 L12,10 L8,6 Z" />
-    <circle android:cx="12" android:cy="14" android:r="1" android:fillColor="#6366F1" />
+    <path android:fillColor="#6366F1" android:pathData="M12,2 C6.48,2 2,6.48 2,12 C2,17.52 6.48,22 12,22 C17.52,22 22,17.52 22,12 C22,6.48 17.52,2 12,2 Z M12,20 C7.58,20 4,16.42 4,12 C4,7.58 7.58,4 12,4 C16.42,4 20,7.58 20,12 C20,16.42 16.42,20 12,20 Z M12,14 C10.34,14 9,12.66 9,11 C9,9.34 10.34,8 12,8 C13.66,8 15,9.34 15,11 C15,12.66 13.66,14 12,14 Z" />
 </vector>
