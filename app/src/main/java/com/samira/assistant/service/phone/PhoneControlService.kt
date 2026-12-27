@@ -25,7 +25,7 @@ class PhoneControlService : Service(), PhoneGateway {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun sendSms(to: String, body: String): Boolean {
+    override suspend fun sendSms(to: String, body: String): Boolean {
         val ctx = context ?: return false
         if (ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.SEND_SMS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -42,7 +42,7 @@ class PhoneControlService : Service(), PhoneGateway {
         }
     }
 
-    override fun call(number: String): Boolean {
+    override suspend fun call(number: String): Boolean {
         val ctx = context ?: return false
         if (ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.CALL_PHONE) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -63,7 +63,7 @@ class PhoneControlService : Service(), PhoneGateway {
         }
     }
 
-    override fun openApp(query: String): Boolean {
+    override suspend fun openApp(query: String): Boolean {
         val ctx = context ?: return false
         return try {
             val pm = ctx.packageManager
@@ -87,7 +87,7 @@ class PhoneControlService : Service(), PhoneGateway {
         }
     }
 
-    override fun volume(direction: Int, level: Int?): Boolean {
+    override suspend fun volume(direction: Int, level: Int?): Boolean {
         val ctx = context ?: return false
         return try {
             val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
@@ -108,7 +108,7 @@ class PhoneControlService : Service(), PhoneGateway {
         }
     }
 
-    override fun openSettings(kind: String): Boolean {
+    override suspend fun openSettings(kind: String): Boolean {
         val ctx = context ?: return false
         val i = when (kind.lowercase()) {
             "wifi" -> android.content.Intent(android.provider.Settings.PanelWIFI)
@@ -129,11 +129,11 @@ class PhoneControlService : Service(), PhoneGateway {
         }
     }
 
-    override fun tapText(text: String): Boolean {
+    override suspend fun tapText(text: String): Boolean {
         return com.samira.assistant.service.accessibility.ScreenAutomation.tap(text)
     }
 
-    override fun typeText(text: String): Boolean {
+    override suspend fun typeText(text: String): Boolean {
         return com.samira.assistant.service.accessibility.ScreenAutomation.type(text)
     }
 }
