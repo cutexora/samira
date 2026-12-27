@@ -7,10 +7,6 @@
         <item name="colorSecondaryContainer">#FCE7F3</item>
         <item name="colorTertiary">#14B8A6</item>
         <item name="colorSurface">#FFFFFF</item>
-        <item name="colorSurfaceVariant">#F1F5F9</item>
-        <item name="colorBackground">#FAFAFA</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
         <item name="colorOnSurface">#111827</item>
         <item name="colorOnBackground">#111827</item>
         <item name="colorError">#EF4444</item>
