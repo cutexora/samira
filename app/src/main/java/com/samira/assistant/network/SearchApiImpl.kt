@@ -15,8 +15,8 @@ class SearchApiImpl(private val context: Context) : SearchGateway {
     override suspend fun search(query: String): SearchResponse {
         return try {
             val prefs = context.getSharedPreferences("samira_settings", Context.MODE_PRIVATE)
-            val apiKey = prefs.getString("search_api_key", "")
-            val baseUrl = prefs.getString("search_base_url", "https://api.serpapi.com/search").trimEnd('/')
+            val apiKey = prefs.getString("search_api_key", "") ?: ""
+            val baseUrl = (prefs.getString("search_base_url", "https://api.serpapi.com/search") ?: "https://api.serpapi.com/search").trimEnd('/')
 
             if (apiKey.isBlank()) {
                 return SearchResponse(emptyList(), "Search API key not configured")
@@ -49,7 +49,7 @@ class SearchApiImpl(private val context: Context) : SearchGateway {
             val arr = json.getAsJsonArray("results")
                 ?: json.getAsJsonArray("organic_results")
                 ?: json.getAsJsonArray("items")
-                ?: return runCatching { emptyList() }.getOrDefault(emptyList())
+                ?: return emptyList()
             arr.mapNotNull { el ->
                 val o = el.asJsonObject
                 val title = o.get("title")?.asString ?: ""

@@ -6,7 +6,9 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
+import com.samira.assistant.R
 import com.samira.assistant.domain.model.ChatItem
+import androidx.recyclerview.widget.RecyclerView
 
 class ChatAdapter : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
 

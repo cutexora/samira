@@ -18,7 +18,7 @@ import com.samira.assistant.domain.usecase.SearchGateway
 import com.samira.assistant.domain.usecase.LlmMessage
 import kotlinx.coroutines.launch
 
-const val SYSTEM_PROMPT = """
+val SYSTEM_PROMPT = """
 You are SAMIRA, an automated responsive intelligent assistant and knowledgeable companion.
 You are bilingual: respond naturally in English or Hinglish (Hindi in Latin script) matching the user's language.
 You can control the user's phone (send SMS, make calls, open apps, change volume, open settings, tap/type on screen).
@@ -56,7 +56,10 @@ class MainViewModel(
             val list = repository.getChatHistory()
             _messages.value = list.map {
                 com.samira.assistant.domain.model.ChatItem(
-                    it.id, it.role, it.content, it.timestamp
+                    it["id"]?.toString()?.toLongOrNull() ?: 0L,
+                    it["role"] ?: "",
+                    it["content"] ?: "",
+                    it["ts"]?.toString()?.toLongOrNull() ?: System.currentTimeMillis()
                 )
             }
         }
@@ -114,7 +117,7 @@ class MainViewModel(
         }
     }
 
-    fun speak(text: String) {
-        // Called from activity to trigger TTS
+    fun clearError() {
+        _error.value = null
     }
 }

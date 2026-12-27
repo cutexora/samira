@@ -44,13 +44,13 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
 
     private suspend fun loadConfig(): LlmProviderConfig {
         val prefs = context.getSharedPreferences("samira_settings", Context.MODE_PRIVATE)
-        val providerId = prefs.getString("llm_provider", "openai")
+        val providerId = prefs.getString("llm_provider", "openai") ?: "openai"
         val provider = LlmProvider.fromId(providerId)
         return LlmProviderConfig(
             provider = provider,
             apiKey = prefs.getString("llm_api_key", "") ?: "",
-            baseUrl = prefs.getString("llm_base_url", "") ?: provider.defaultBaseUrl(),
-            model = prefs.getString("llm_model", "") ?: provider.defaultModel()
+            baseUrl = prefs.getString("llm_base_url", "") ?: LlmProvider.defaultBaseUrl(provider),
+            model = prefs.getString("llm_model", "") ?: LlmProvider.defaultModel(provider)
         )
     }
 
@@ -61,7 +61,7 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
         messages: List<LlmMessage>
     ): LlmResponse {
         val baseUrl = config.baseUrl.trimEnd('/')
-        val url = "$baseUrl${config.provider.chatEndpoint()}"
+        val url = "$baseUrl${LlmProvider.chatEndpoint(config.provider).format(config.model)}"
 
         val jsonArray = JsonArray()
         for (msg in messages) {
@@ -78,11 +78,11 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
         root.addProperty("stream", false)
 
         val body = gson.toJson(root).toRequestBody("application/json".toMediaType())
-        val authHeader = if (config.usesBearer()) "Bearer ${config.apiKey}" else config.apiKey
+        val authHeader = if (LlmProvider.usesBearer(config.provider)) "Bearer ${config.apiKey}" else config.apiKey
 
         val request = Request.Builder()
             .url(url)
-            .header(config.authHeader(), authHeader)
+            .header(LlmProvider.authHeader(config.provider), authHeader)
             .header("Content-Type", "application/json")
             .post(body)
             .build()

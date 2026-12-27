@@ -66,7 +66,7 @@ class MainActivity : AppCompatActivity() {
         viewModel.error.observe(this) { err ->
             if (err != null) {
                 Toast.makeText(this, err, Toast.LENGTH_LONG).show()
-                viewModel.error.value = null
+                viewModel.clearError()
             }
         }
 

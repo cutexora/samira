@@ -1,7 +1,7 @@
 package com.samira.assistant.domain.model
 
 /** Supported LLM providers. */
-enum class LlmProvider(val id: String, override val name: String) {
+enum class LlmProvider(val id: String, override val displayName: String) {
     OPENAI("openai", "OpenAI"),
     GEMINI("gemini", "Google Gemini"),
     OPENROUTER("openrouter", "OpenRouter"),
@@ -13,6 +13,41 @@ enum class LlmProvider(val id: String, override val name: String) {
 
     companion object {
         fun fromId(id: String): LlmProvider = values().firstOrNull { it.id == id } ?: OPENAI
+
+        fun defaultBaseUrl(provider: LlmProvider): String = when (provider) {
+            LlmProvider.OPENAI -> "https://api.openai.com/v1"
+            LlmProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta"
+            LlmProvider.OPENROUTER -> "https://openrouter.ai/api/v1"
+            LlmProvider.OLLAMA -> "http://localhost:11434"
+            LlmProvider.DEEPSEEK -> "https://api.deepseek.com/v1"
+            LlmProvider.GOOGLE -> "https://generativelanguage.googleapis.com/v1"
+            LlmProvider.GROK -> "https://api.x.ai/v1"
+            LlmProvider.CUSTOM -> ""
+        }
+
+        fun defaultModel(provider: LlmProvider): String = when (provider) {
+            LlmProvider.OPENAI -> "gpt-4o-mini"
+            LlmProvider.GEMINI -> "gemini-1.5-flash"
+            LlmProvider.OPENROUTER -> "openrouter/auto"
+            LlmProvider.OLLAMA -> "llama3.2"
+            LlmProvider.DEEPSEEK -> "deepseek-chat"
+            LlmProvider.GOOGLE -> "gemini-1.5-flash"
+            LlmProvider.GROK -> "grok-beta"
+            LlmProvider.CUSTOM -> ""
+        }
+
+        fun chatEndpoint(provider: LlmProvider): String = when (provider) {
+            LlmProvider.GEMINI -> "/models/%s:generateContent"
+            LlmProvider.OLLAMA -> "/api/chat"
+            else -> "/chat/completions"
+        }
+
+        fun authHeader(provider: LlmProvider): String = when (provider) {
+            LlmProvider.GEMINI, LlmProvider.GOOGLE -> "X-Goog-Api-Key"
+            else -> "Authorization"
+        }
+
+        fun usesBearer(provider: LlmProvider): Boolean = provider != LlmProvider.GEMINI && provider != LlmProvider.GOOGLE
     }
 }
 
