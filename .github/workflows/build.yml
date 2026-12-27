@@ -1,9 +1,19 @@
-name: Build SAMIRA APK
+name: Build SAMIRA Release APK
 
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
+    inputs:
+      store_password:
+        description: "Release keystore store password"
+        required: false
+      key_alias:
+        description: "Release key alias"
+        required: false
+      key_password:
+        description: "Release key password"
+        required: false
 
 jobs:
   build:
@@ -17,27 +27,50 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK packages
-        run: |
-          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
-          SDKM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -n 1)"
-          yes | "$SDKM" --licenses >/dev/null || true
-          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Set up Gradle 8.7
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: "8.7"
+      - name: Install Gradle
+        run: |
+          curl -sL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q /tmp/gradle.zip -d /opt
+          echo "/opt/gradle-8.7/bin" >> $GITHUB_PATH
+
+      - name: Create debug keystore
+        run: |
+          keytool -genkeypair -v \
+            -storetype PKCS12 \
+            -keystore debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace --no-daemon
+        run: gradle assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: samira-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Build release APK
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          SAMIRA_RELEASE_STORE_PASSWORD: ${{ github.event.inputs.store_password }}
+          SAMIRA_RELEASE_KEY_ALIAS: ${{ github.event.inputs.key_alias }}
+          SAMIRA_RELEASE_KEY_PASSWORD: ${{ github.event.inputs.key_password }}
+        run: gradle assembleRelease --stacktrace
+
+      - name: Upload release APK
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: samira-release-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: warn

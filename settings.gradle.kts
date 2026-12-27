@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SAMIRA"
+rootProject.name = "Samira"
 include(":app")

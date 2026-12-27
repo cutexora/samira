@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/onboarding_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:textColor="@color/samira_text_ai"
+            android:gravity="center"
+            android:layout_marginTop="40dp" />
+
+        <TextView
+            android:id="@+id/onboarding_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textColor="#6B7280"
+            android:gravity="center"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="40dp" />
+
+        <Button
+            android:id="@+id/onboarding_continue"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/onboarding_continue"
+            android:textColor="@android:color/white"
+            android:backgroundTint="@color/samira_primary"
+            android:layout_marginBottom="24dp" />
+    </LinearLayout>
+</ScrollView>
