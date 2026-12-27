@@ -8,14 +8,6 @@ import com.samira.assistant.network.SearchApiImpl
 
 class SamiraApp : Application() {
 
-    lateinit var llmGateway: LlmGateway
-        private set
-    lateinit var searchGateway: SearchGateway
-        private set
-
-    override fun onCreate() {
-        super.onCreate()
-        llmGateway = MultiProviderLlmApi(this)
-        searchGateway = SearchApiImpl(this)
-    }
+    val llmGateway: LlmGateway = MultiProviderLlmApi(this)
+    val searchGateway: SearchGateway = SearchApiImpl(this)
 }

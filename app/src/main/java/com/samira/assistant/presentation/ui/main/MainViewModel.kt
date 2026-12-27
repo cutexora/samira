@@ -12,7 +12,6 @@ import com.samira.assistant.domain.usecase.ChatOrchestratorUseCase
 import com.samira.assistant.domain.usecase.ClearChatUseCase
 import com.samira.assistant.domain.usecase.GetAppConfigUseCase
 import com.samira.assistant.domain.usecase.SaveChatExchangeUseCase
-import kotlinx.coroutines.flow.first
 import com.samira.assistant.domain.usecase.SaveMemoryUseCase
 import com.samira.assistant.domain.usecase.SaveReminderUseCase
 import com.samira.assistant.domain.usecase.SearchGateway
@@ -54,11 +53,11 @@ class MainViewModel(
 
     fun loadHistory() {
         viewModelScope.launch {
-            val history = repository.getChatHistory()
-            // Flow collected once via first()
-            val list = history.first()
+            val list = repository.getChatHistory()
             _messages.value = list.map {
-                com.samira.assistant.domain.model.ChatItem(it.id, it.role, it.content, it.timestamp)
+                com.samira.assistant.domain.model.ChatItem(
+                    it.id, it.role, it.content, it.timestamp
+                )
             }
         }
     }
