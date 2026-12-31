@@ -1,42 +1,59 @@
 package com.sia.assistant.presentation.ui.settings
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.provider.Settings
 import android.text.Editable
-import android.text.InputType
 import android.text.TextWatcher
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.Button
+import android.widget.AutoCompleteTextView
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.textfield.TextInputEditText
 import com.sia.assistant.R
 import com.sia.assistant.data.repository.AppRepository
 import com.sia.assistant.domain.model.LlmProvider
 import com.sia.assistant.network.ModelFetcher
+import com.sia.assistant.presentation.ui.sheets.MemoryBottomSheet
+import com.sia.assistant.presentation.ui.sheets.RemindersBottomSheet
+import com.sia.assistant.service.accessibility.ScreenAutomation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class SettingsActivity : AppCompatActivity() {
 
-    private lateinit var providerSpinner: Spinner
-    private lateinit var llmKey: EditText
-    private lateinit var llmBase: EditText
-    private lateinit var llmModel: EditText
-    private lateinit var searchKey: EditText
-    private lateinit var searchBase: EditText
+    private lateinit var repository: AppRepository
+    private lateinit var providerDropdown: AutoCompleteTextView
+    private lateinit var ollamaNote: TextView
+    private lateinit var llmKey: TextInputEditText
+    private lateinit var llmBase: TextInputEditText
+    private lateinit var llmModel: TextInputEditText
+    private lateinit var switchWebSearch: MaterialSwitch
+    private lateinit var searchKey: TextInputEditText
+    private lateinit var searchBase: TextInputEditText
+    private lateinit var switchAutoSpeak: MaterialSwitch
     private lateinit var voiceSpinner: Spinner
-    private lateinit var fetchModelsBtn: Button
+    private lateinit var fetchModelsBtn: MaterialButton
     private lateinit var modelsStatus: TextView
-    private var initializing = true
+
+    private var selectedProvider: LlmProvider = LlmProvider.OPENAI
 
     private val voiceOptions = listOf(
         "en-IN-NeerjaNeural" to "Neerja — Indian English (Female)",
@@ -51,72 +68,79 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
-        val repository = AppRepository.getInstance(this)
+        repository = AppRepository.getInstance(this)
 
-        providerSpinner = findViewById(R.id.provider_spinner)
+        findViewById<MaterialToolbar>(R.id.settings_toolbar).setNavigationOnClickListener {
+            finish()
+        }
+
+        providerDropdown = findViewById(R.id.provider_dropdown)
+        ollamaNote = findViewById(R.id.ollama_note)
         llmKey = findViewById(R.id.llm_api_key)
         llmBase = findViewById(R.id.llm_base_url)
         llmModel = findViewById(R.id.llm_model)
+        switchWebSearch = findViewById(R.id.switch_web_search)
         searchKey = findViewById(R.id.search_api_key)
         searchBase = findViewById(R.id.search_base_url)
+        switchAutoSpeak = findViewById(R.id.switch_auto_speak)
         voiceSpinner = findViewById(R.id.voice_spinner)
         fetchModelsBtn = findViewById(R.id.fetch_models)
         modelsStatus = findViewById(R.id.models_status)
 
-        // Providers spinner
         val providers = LlmProvider.values()
-        val adapter = ArrayAdapter<String>(
+        val adapter = ArrayAdapter(
             this,
-            android.R.layout.simple_spinner_dropdown_item,
+            android.R.layout.simple_dropdown_item_1line,
             providers.map { it.displayName }
         )
-        providerSpinner.adapter = adapter
+        providerDropdown.setAdapter(adapter)
 
-        // Voice spinner
-        val voiceAdapter = ArrayAdapter<String>(
+        val voiceAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
             voiceOptions.map { it.second }
         )
         voiceSpinner.adapter = voiceAdapter
 
-        providerSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (initializing) return
-                val provider = providers[position]
-                llmBase.setText(LlmProvider.defaultBaseUrl(provider))
-                llmModel.setText(LlmProvider.defaultModel(provider))
-                modelsStatus.text = ""
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        // Load saved configuration cleanly WITHOUT overwriting custom URL/model
+        val config = repository.getProviderConfig()
+        selectedProvider = LlmProvider.fromId(config["provider"] ?: LlmProvider.OPENAI.id)
+        providerDropdown.setText(selectedProvider.displayName, false)
+        llmKey.setText(config["apiKey"].orEmpty())
+        llmBase.setText(config["baseUrl"].orEmpty())
+        llmModel.setText(config["model"].orEmpty())
+        ollamaNote.visibility = if (selectedProvider == LlmProvider.OLLAMA) View.VISIBLE else View.GONE
+
+        switchWebSearch.isChecked = repository.getBoolean("web_search_enabled", true)
+        searchKey.setText(repository.getSetting("search_api_key").orEmpty())
+        searchBase.setText(
+            repository.getSetting("search_base_url").orEmpty()
+                .ifBlank { "https://api.serpapi.com/search" }
+        )
+        switchAutoSpeak.isChecked = repository.getBoolean("auto_speak", false)
+
+        val savedVoice = repository.getSetting("voice_name") ?: "en-IN-NeerjaNeural"
+        voiceOptions.forEachIndexed { index, option ->
+            if (option.first == savedVoice) voiceSpinner.setSelection(index)
         }
 
-        lifecycleScope.launch {
-            val config = repository.getProviderConfig()
-            val currentProvider = config["provider"] ?: "openai"
-            val provider = LlmProvider.fromId(currentProvider)
-            providers.forEachIndexed { index, p ->
-                if (p.id == provider.id) providerSpinner.setSelection(index)
-            }
-            llmKey.setText(config["apiKey"] ?: "")
-            val base = config["baseUrl"].orEmpty()
-            llmBase.setText(base.ifEmpty { LlmProvider.defaultBaseUrl(provider) })
-            val model = config["model"].orEmpty()
-            llmModel.setText(model.ifEmpty { LlmProvider.defaultModel(provider) })
-            searchKey.setText(repository.getSetting("search_api_key") ?: "")
-            searchBase.setText(repository.getSetting("search_base_url") ?: "https://api.serpapi.com/search")
-            val savedVoice = repository.getSetting("voice_name") ?: "en-IN-NeerjaNeural"
-            voiceOptions.forEachIndexed { index, option ->
-                if (option.first == savedVoice) voiceSpinner.setSelection(index)
-            }
-            initializing = false
+        // Only update defaults when user explicitly picks a DIFFERENT provider
+        providerDropdown.setOnItemClickListener { _, _, position, _ ->
+            val picked = providers[position]
+            selectedProvider = picked
+            llmBase.setText(LlmProvider.defaultBaseUrl(picked))
+            llmModel.setText(LlmProvider.defaultModel(picked))
+            ollamaNote.visibility = if (picked == LlmProvider.OLLAMA) View.VISIBLE else View.GONE
+            modelsStatus.text = ""
         }
 
-        // Fetch all models for the current provider (free + paid)
+        // Fetch all models for the current provider (free + paid) and let user pick
         fetchModelsBtn.setOnClickListener {
-            val provider = providers[providerSpinner.selectedItemPosition]
-            val key = llmKey.text.toString().trim()
-            val base = llmBase.text.toString().trim().ifEmpty { LlmProvider.defaultBaseUrl(provider) }
+            val provider = providers.firstOrNull { it.displayName == providerDropdown.text.toString() }
+                ?: selectedProvider
+            val key = llmKey.text?.toString().orEmpty().trim()
+            val base = llmBase.text?.toString().orEmpty().trim()
+                .ifEmpty { LlmProvider.defaultBaseUrl(provider) }
             fetchModelsBtn.isEnabled = false
             modelsStatus.text = "Fetching models…"
             lifecycleScope.launch {
@@ -126,36 +150,76 @@ class SettingsActivity : AppCompatActivity() {
                 fetchModelsBtn.isEnabled = true
                 if (result.error != null) {
                     modelsStatus.text = "Error: ${result.error}"
-                    Toast.makeText(this@SettingsActivity, "Model fetch failed: ${result.error}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this@SettingsActivity,
+                        "Model fetch failed: ${result.error}",
+                        Toast.LENGTH_LONG
+                    ).show()
                 } else {
-                    modelsStatus.text = "${result.models.size} models loaded — tap Fetch Models to change"
+                    modelsStatus.text = "${result.models.size} models loaded — pick one"
                     showModelPicker(result.models)
                 }
             }
         }
 
-        llmKey.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        searchKey.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        // Permission Rows
+        findViewById<View>(R.id.perm_row_mic).setOnClickListener {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), REQ_PERM)
+        }
+        findViewById<View>(R.id.perm_row_sms).setOnClickListener {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.SEND_SMS), REQ_PERM)
+        }
+        findViewById<View>(R.id.perm_row_phone).setOnClickListener {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CALL_PHONE), REQ_PERM)
+        }
+        findViewById<View>(R.id.perm_row_accessibility).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
 
-        findViewById<Button>(R.id.save_settings).setOnClickListener {
-            lifecycleScope.launch {
-                val selectedProvider = providers[providerSpinner.selectedItemPosition]
-                repository.saveProviderConfig(
-                    selectedProvider.id,
-                    llmKey.text.toString().trim(),
-                    llmBase.text.toString().trim().ifEmpty { LlmProvider.defaultBaseUrl(selectedProvider) },
-                    llmModel.text.toString().trim().ifEmpty { LlmProvider.defaultModel(selectedProvider) }
-                )
-                repository.saveSetting("search_api_key", searchKey.text.toString().trim())
-                repository.saveSetting("search_base_url", searchBase.text.toString().trim().ifEmpty { "https://api.serpapi.com/search" })
-                repository.saveSetting("voice_name", voiceOptions[voiceSpinner.selectedItemPosition].first)
-            }
-            Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show()
+        // Data Management Actions
+        findViewById<MaterialButton>(R.id.btn_manage_memory).setOnClickListener {
+            MemoryBottomSheet().show(supportFragmentManager, "memory")
+        }
+        findViewById<MaterialButton>(R.id.btn_manage_reminders).setOnClickListener {
+            RemindersBottomSheet().show(supportFragmentManager, "reminders")
+        }
+        findViewById<MaterialButton>(R.id.btn_reset_all).setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.reset_title)
+                .setMessage(R.string.reset_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete) { _, _ ->
+                    repository.clearAll()
+                    Toast.makeText(this, "All app data cleared", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+                .show()
+        }
+
+        // Save Button
+        findViewById<MaterialButton>(R.id.save_settings).setOnClickListener {
+            val provider = providers.firstOrNull { it.displayName == providerDropdown.text.toString() }
+                ?: selectedProvider
+            repository.saveProviderConfig(
+                provider.id,
+                llmKey.text?.toString().orEmpty().trim(),
+                llmBase.text?.toString().orEmpty().trim().ifEmpty { LlmProvider.defaultBaseUrl(provider) },
+                llmModel.text?.toString().orEmpty().trim().ifEmpty { LlmProvider.defaultModel(provider) }
+            )
+            repository.saveBoolean("web_search_enabled", switchWebSearch.isChecked)
+            repository.saveSetting("search_api_key", searchKey.text?.toString().orEmpty().trim())
+            repository.saveSetting(
+                "search_base_url",
+                searchBase.text?.toString().orEmpty().trim().ifEmpty { "https://api.serpapi.com/search" }
+            )
+            repository.saveBoolean("auto_speak", switchAutoSpeak.isChecked)
+            repository.saveSetting("voice_name", voiceOptions[voiceSpinner.selectedItemPosition].first)
+
+            Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
             finish()
         }
 
-        val hint = findViewById<TextView>(R.id.settings_hint)
-        hint.text = getString(R.string.settings_hint)
+        refreshPermissionBadges()
     }
 
     /** Searchable dialog listing every fetched model (free + paid). */
@@ -174,10 +238,10 @@ class SettingsActivity : AppCompatActivity() {
         layout.addView(search)
         layout.addView(listView)
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Choose Model (${models.size})")
             .setView(layout)
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
 
         search.addTextChangedListener(object : TextWatcher {
@@ -199,5 +263,46 @@ class SettingsActivity : AppCompatActivity() {
             dialog.dismiss()
         }
         dialog.show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPermissionBadges()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        refreshPermissionBadges()
+    }
+
+    private fun refreshPermissionBadges() {
+        updateBadge(R.id.badge_mic, hasPermission(Manifest.permission.RECORD_AUDIO))
+        updateBadge(R.id.badge_sms, hasPermission(Manifest.permission.SEND_SMS))
+        updateBadge(R.id.badge_phone, hasPermission(Manifest.permission.CALL_PHONE))
+        updateBadge(R.id.badge_accessibility, ScreenAutomation.available())
+    }
+
+    private fun hasPermission(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun updateBadge(viewId: Int, granted: Boolean) {
+        val badge = findViewById<TextView>(viewId)
+        if (granted) {
+            badge.text = getString(R.string.status_granted)
+            badge.setTextColor(ContextCompat.getColor(this, R.color.sia_success))
+            badge.setBackgroundResource(R.drawable.bg_badge_granted)
+        } else {
+            badge.text = getString(R.string.status_enable)
+            badge.setTextColor(ContextCompat.getColor(this, R.color.sia_primary))
+            badge.setBackgroundResource(R.drawable.bg_badge_enable)
+        }
+    }
+
+    companion object {
+        private const val REQ_PERM = 2001
     }
 }

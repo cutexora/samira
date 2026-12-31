@@ -1,10 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="sia_background">#FAFAFA</color>
-    <color name="sia_primary">#6366F1</color>
+    <!-- Brand -->
+    <color name="sia_primary">#5B4DF7</color>
+    <color name="sia_primary_dark">#4338CA</color>
+    <color name="sia_primary_container">#ECEAFF</color>
+    <color name="sia_on_primary">#FFFFFF</color>
+    <color name="sia_on_primary_container">#241A7A</color>
+
+    <color name="sia_secondary">#06B6D4</color>
+    <color name="sia_secondary_container">#DFF7FC</color>
+    <color name="sia_tertiary">#EC4899</color>
+
+    <!-- Light Surfaces -->
+    <color name="sia_background">#F6F7FB</color>
     <color name="sia_surface">#FFFFFF</color>
-    <color name="sia_bubble_user">#6366F1</color>
-    <color name="sia_bubble_ai">#F1F5F9</color>
+    <color name="sia_surface_variant">#EEF0F6</color>
+    <color name="sia_surface_elevated">#FFFFFF</color>
+    <color name="sia_outline">#E2E6F0</color>
+    <color name="sia_outline_subtle">#ECEFF5</color>
+
+    <!-- Text -->
+    <color name="sia_text_primary">#0F172A</color>
+    <color name="sia_text_secondary">#475569</color>
+    <color name="sia_text_tertiary">#94A3B8</color>
     <color name="sia_text_user">#FFFFFF</color>
-    <color name="sia_text_ai">#111827</color>
+    <color name="sia_text_ai">#0F172A</color>
+
+    <!-- Chat Bubbles -->
+    <color name="sia_bubble_user">#5B4DF7</color>
+    <color name="sia_bubble_user_end">#7C3AED</color>
+    <color name="sia_bubble_ai">#FFFFFF</color>
+
+    <!-- Semantic -->
+    <color name="sia_success">#10B981</color>
+    <color name="sia_success_bg">#E6F8F1</color>
+    <color name="sia_warning">#F59E0B</color>
+    <color name="sia_warning_bg">#FEF3DC</color>
+    <color name="sia_error">#EF4444</color>
+    <color name="sia_error_bg">#FEECEC</color>
+    <color name="sia_listening">#F43F5E</color>
+    <color name="sia_listening_bg">#FFF1F2</color>
+
+    <!-- Icon / Status -->
+    <color name="sia_status_bar">#F6F7FB</color>
+    <color name="sia_nav_bar">#FFFFFF</color>
 </resources>

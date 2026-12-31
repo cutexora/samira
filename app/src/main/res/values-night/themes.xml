@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Sia" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/sia_primary</item>
+        <item name="colorOnPrimary">@color/sia_on_primary</item>
+        <item name="colorPrimaryContainer">@color/sia_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/sia_on_primary_container</item>
+        <item name="colorSecondary">@color/sia_secondary</item>
+        <item name="colorSecondaryContainer">@color/sia_secondary_container</item>
+        <item name="colorTertiary">@color/sia_tertiary</item>
+        <item name="colorSurface">@color/sia_surface</item>
+        <item name="colorSurfaceVariant">@color/sia_surface_variant</item>
+        <item name="colorOnSurface">@color/sia_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/sia_text_secondary</item>
+        <item name="colorOnBackground">@color/sia_text_primary</item>
+        <item name="colorOutline">@color/sia_outline</item>
+        <item name="colorError">@color/sia_error</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="android:colorBackground">@color/sia_background</item>
+        <item name="android:windowBackground">@color/sia_background</item>
+        <item name="android:statusBarColor">@color/sia_status_bar</item>
+        <item name="android:navigationBarColor">@color/sia_nav_bar</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="materialButtonStyle">@style/Widget.Sia.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Sia.Button.Outlined</item>
+    </style>
+
+    <style name="Theme.Sia.Splash" parent="Theme.Sia">
+        <item name="android:windowBackground">@drawable/sia_splash</item>
+        <item name="android:statusBarColor">@color/sia_primary_dark</item>
+        <item name="android:navigationBarColor">@color/sia_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

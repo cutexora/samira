@@ -20,13 +20,16 @@ class VoiceController(private val context: Context) {
 
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
+    private var ttsReady: Boolean = false
     private var mediaPlayer: MediaPlayer? = null
     private val edgeTts = EdgeTts()
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     var onTranscript: ((String) -> Unit)? = null
+    var onPartialTranscript: ((String) -> Unit)? = null
     var onListeningChange: ((Boolean) -> Unit)? = null
+    var onError: ((String) -> Unit)? = null
     var onTtsStart: (() -> Unit)? = null
     var onTtsEnd: (() -> Unit)? = null
 
@@ -54,7 +57,9 @@ class VoiceController(private val context: Context) {
                 override fun onError(error: Int) {
                     isListening = false
                     mainHandler.post { onListeningChange?.invoke(false) }
-                    Log.e("VoiceController", "Speech error: $error")
+                    val msg = mapSpeechError(error)
+                    if (msg != null) mainHandler.post { onError?.invoke(msg) }
+                    Log.e("VoiceController", "Speech error: $error ($msg)")
                 }
                 override fun onResults(results: android.os.Bundle?) {
                     isListening = false
@@ -65,17 +70,24 @@ class VoiceController(private val context: Context) {
                         mainHandler.post { onTranscript?.invoke(text) }
                     }
                 }
-                override fun onPartialResults(partial: android.os.Bundle?) {}
+                override fun onPartialResults(partial: android.os.Bundle?) {
+                    val rs = partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val text = rs?.firstOrNull().orEmpty()
+                    if (text.isNotBlank()) mainHandler.post { onPartialTranscript?.invoke(text) }
+                }
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
             })
         }
         tts = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
+                ttsReady = true
                 tts?.language = Locale.forLanguageTag("en-IN")
                 tts?.setPitch(1.05f)
                 tts?.setSpeechRate(1.0f)
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {}
+                    override fun onStart(utteranceId: String?) {
+                        mainHandler.post { onTtsStart?.invoke() }
+                    }
                     override fun onDone(utteranceId: String?) {
                         mainHandler.post { onTtsEnd?.invoke() }
                     }
@@ -230,6 +242,16 @@ class VoiceController(private val context: Context) {
             tts = null
         }
         executor.shutdown()
+    }
+
+    private fun mapSpeechError(error: Int): String? = when (error) {
+        SpeechRecognizer.ERROR_NO_MATCH -> "Didn't catch that. Please try again."
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech detected."
+        SpeechRecognizer.ERROR_AUDIO -> "Audio recording error."
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network error during voice input."
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission required."
+        SpeechRecognizer.ERROR_CLIENT -> null
+        else -> "Voice input error. Please try again."
     }
 
     companion object {

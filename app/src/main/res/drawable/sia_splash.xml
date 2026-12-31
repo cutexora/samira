@@ -2,13 +2,17 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#6366F1" />
+            <gradient
+                android:angle="135"
+                android:startColor="#4F46E5"
+                android:centerColor="#5B4DF7"
+                android:endColor="#7C3AED"
+                android:type="linear" />
         </shape>
     </item>
-    <item>
-        <bitmap
-            android:src="@android:drawable/ic_dialog_info"
-            android:tint="#FFFFFF"
-            android:gravity="center" />
-    </item>
+    <item
+        android:width="112dp"
+        android:height="112dp"
+        android:gravity="center"
+        android:drawable="@drawable/ic_launcher_foreground" />
 </layer-list>
