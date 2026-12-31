@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/samira_background">
+    android:background="@color/sia_background">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
@@ -78,7 +78,7 @@
             android:layout_height="wrap_content"
             android:text="@string/action_send"
             android:textColor="@android:color/white"
-            android:backgroundTint="@color/samira_primary" />
+            android:backgroundTint="@color/sia_primary" />
 
         <ImageButton
             android:id="@+id/clear"
@@ -93,7 +93,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/settings_btn"
-            android:textColor="@color/samira_primary"
+            android:textColor="@color/sia_primary"
             android:backgroundTint="@android:color/transparent" />
     </LinearLayout>
 

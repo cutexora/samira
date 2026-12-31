@@ -1,4 +1,4 @@
-name: Build SAMIRA Release APK
+name: Build SIA Release APK
 
 on:
   push:
@@ -55,22 +55,22 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: samira-debug-apk
+          name: sia-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Build release APK
         if: github.event_name == 'workflow_dispatch'
         env:
-          SAMIRA_RELEASE_STORE_PASSWORD: ${{ github.event.inputs.store_password }}
-          SAMIRA_RELEASE_KEY_ALIAS: ${{ github.event.inputs.key_alias }}
-          SAMIRA_RELEASE_KEY_PASSWORD: ${{ github.event.inputs.key_password }}
+          SIA_RELEASE_STORE_PASSWORD: ${{ github.event.inputs.store_password }}
+          SIA_RELEASE_KEY_ALIAS: ${{ github.event.inputs.key_alias }}
+          SIA_RELEASE_KEY_PASSWORD: ${{ github.event.inputs.key_password }}
         run: gradle assembleRelease --stacktrace
 
       - name: Upload release APK
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: samira-release-apk
+          name: sia-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: warn

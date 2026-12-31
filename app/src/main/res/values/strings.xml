@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SAMIRA</string>
+    <string name="app_name">SIA</string>
     <string name="onboarding_subtitle">Your intelligent companion. Voice-first, bilingual, always with you.</string>
     <string name="onboarding_continue">Get Started</string>
-    <string name="hint_message">Type or speak to SAMIRA…</string>
+    <string name="hint_message">Type or speak to SIA…</string>
     <string name="action_send">Send</string>
     <string name="voice_listen">Listen</string>
     <string name="voice_stop">Stop</string>
@@ -11,12 +11,15 @@
     <string name="llm_api_key">LLM API Key</string>
     <string name="llm_base_url">LLM Base URL</string>
     <string name="llm_model">LLM Model</string>
+    <string name="fetch_models">Fetch Models</string>
+    <string name="voice_title">Sia Voice (Female)</string>
+    <string name="voice_hint">Natural neural female voice (free, no key). Default is Neerja (Indian English).</string>
     <string name="search_api_key">Web Search API Key</string>
     <string name="search_base_url">Web Search Base URL</string>
     <string name="save">Save</string>
     <string name="settings_hint">Select your LLM provider and enter API keys. Voice and phone controls work on-device.</string>
-    <string name="accessibility_service_description">SAMIRA uses Accessibility Service to tap and type on your screen when you ask.</string>
-    <string name="typing_indicator">SAMIRA is typing…</string>
+    <string name="accessibility_service_description">SIA uses Accessibility Service to tap and type on your screen when you ask.</string>
+    <string name="typing_indicator">SIA is typing…</string>
     <string name="permission_microphone">Microphone permission is required for voice input.</string>
     <string name="permission_sms">SMS permission is required to send messages.</string>
     <string name="permission_call">Phone permission is required to make calls.</string>

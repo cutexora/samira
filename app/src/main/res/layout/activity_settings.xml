@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/samira_background">
+    android:background="@color/sia_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,7 +16,7 @@
             android:text="@string/settings_title"
             android:textSize="24sp"
             android:textStyle="bold"
-            android:textColor="@color/samira_text_ai"
+            android:textColor="@color/sia_text_ai"
             android:layout_marginBottom="20dp" />
 
         <!-- LLM Provider -->
@@ -77,6 +77,48 @@
             android:padding="14dp"
             android:textColor="@android:color/black"
             android:textColorHint="#9CA3AF"
+            android:layout_marginBottom="10dp" />
+
+        <Button
+            android:id="@+id/fetch_models"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="@string/fetch_models"
+            android:textColor="@android:color/white"
+            android:backgroundTint="@color/sia_primary"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:id="@+id/models_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:textColor="#6B7280"
+            android:layout_marginBottom="20dp" />
+
+        <!-- Sia Voice -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/voice_title"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#374151"
+            android:layout_marginBottom="8dp" />
+
+        <Spinner
+            android:id="@+id/voice_spinner"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@drawable/input_bg"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/voice_hint"
+            android:textSize="12sp"
+            android:textColor="#6B7280"
             android:layout_marginBottom="20dp" />
 
         <!-- Web Search -->
@@ -126,6 +168,6 @@
             android:layout_height="56dp"
             android:text="@string/save"
             android:textColor="@android:color/white"
-            android:backgroundTint="@color/samira_primary" />
+            android:backgroundTint="@color/sia_primary" />
     </LinearLayout>
 </ScrollView>

@@ -1,4 +1,4 @@
-# SAMIRA - Professional Premium Android App
+# SIA - Professional Premium Android App
 # ProGuard/R8 rules for release builds
 
 -dontusemixedcaseclassnames
@@ -8,7 +8,7 @@
 -keep class androidx.room.** { *; }
 -keep class androidx.lifecycle.** { *; }
 -keep class com.google.gson.** { *; }
--keep class com.samira.assistant.** { *; }
+-keep class com.sia.assistant.** { *; }
 
 -keepnames class * implements android.os.Parcelable
 -keepclassmembers class * implements android.os.Parcelable {

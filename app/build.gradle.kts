@@ -6,24 +6,24 @@ plugins {
 }
 
 android {
-    namespace = "com.samira.assistant"
+    namespace = "com.sia.assistant"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.samira.assistant"
+        applicationId = "com.sia.assistant"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "2.0.0"
         vectorDrawables.useSupportLibrary = true
     }
 
     signingConfigs {
         create("release") {
             storeFile = rootProject.file("release.keystore")
-            storePassword = System.getenv("SAMIRA_RELEASE_STORE_PASSWORD") ?: ""
-            keyAlias = System.getenv("SAMIRA_RELEASE_KEY_ALIAS") ?: ""
-            keyPassword = System.getenv("SAMIRA_RELEASE_KEY_PASSWORD") ?: ""
+            storePassword = System.getenv("SIA_RELEASE_STORE_PASSWORD") ?: ""
+            keyAlias = System.getenv("SIA_RELEASE_KEY_ALIAS") ?: ""
+            keyPassword = System.getenv("SIA_RELEASE_KEY_PASSWORD") ?: ""
         }
     }
 

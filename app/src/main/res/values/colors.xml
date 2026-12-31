@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="samira_background">#FAFAFA</color>
-    <color name="samira_primary">#6366F1</color>
-    <color name="samira_surface">#FFFFFF</color>
-    <color name="samira_bubble_user">#6366F1</color>
-    <color name="samira_bubble_ai">#F1F5F9</color>
-    <color name="samira_text_user">#FFFFFF</color>
-    <color name="samira_text_ai">#111827</color>
+    <color name="sia_background">#FAFAFA</color>
+    <color name="sia_primary">#6366F1</color>
+    <color name="sia_surface">#FFFFFF</color>
+    <color name="sia_bubble_user">#6366F1</color>
+    <color name="sia_bubble_ai">#F1F5F9</color>
+    <color name="sia_text_user">#FFFFFF</color>
+    <color name="sia_text_ai">#111827</color>
 </resources>

@@ -15,7 +15,7 @@
             android:layout_height="wrap_content"
             android:textSize="32sp"
             android:textStyle="bold"
-            android:textColor="@color/samira_text_ai"
+            android:textColor="@color/sia_text_ai"
             android:gravity="center"
             android:layout_marginTop="40dp" />
 
@@ -35,7 +35,7 @@
             android:layout_height="56dp"
             android:text="@string/onboarding_continue"
             android:textColor="@android:color/white"
-            android:backgroundTint="@color/samira_primary"
+            android:backgroundTint="@color/sia_primary"
             android:layout_marginBottom="24dp" />
     </LinearLayout>
 </ScrollView>

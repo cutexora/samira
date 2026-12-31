@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Samira" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.Sia" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">#6366F1</item>
         <item name="colorPrimaryContainer">#E0E7FF</item>
         <item name="colorSecondary">#EC4899</item>
@@ -11,20 +11,20 @@
         <item name="colorOnBackground">#111827</item>
         <item name="colorError">#EF4444</item>
         <item name="colorOnError">#FFFFFF</item>
-        <item name="android:windowBackground">@color/samira_background</item>
-        <item name="materialButtonStyle">@style/Widget.Samira.Button</item>
-        <item name="materialButtonOutlinedStyle">@style/Widget.Samira.Button.Outlined</item>
+        <item name="android:windowBackground">@color/sia_background</item>
+        <item name="materialButtonStyle">@style/Widget.Sia.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Sia.Button.Outlined</item>
     </style>
 
-    <style name="Theme.Samira.Splash" parent="Theme.Samira">
-        <item name="android:windowBackground">@drawable/samira_splash</item>
+    <style name="Theme.Sia.Splash" parent="Theme.Sia">
+        <item name="android:windowBackground">@drawable/sia_splash</item>
     </style>
 
-    <style name="Widget.Samira.Button" parent="Widget.Material3.Button">
+    <style name="Widget.Sia.Button" parent="Widget.Material3.Button">
         <item name="cornerRadius">12dp</item>
     </style>
 
-    <style name="Widget.Samira.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+    <style name="Widget.Sia.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="cornerRadius">12dp</item>
     </style>
 </resources>

@@ -1,28 +1,46 @@
-# SAMIRA — Professional Premium Native Android Assistant
+# SIA — Professional Premium Native Android Assistant
 
-SAMIRA is an automated, responsive, intelligent AI companion app built as a **native Android (Kotlin)** application. Designed for production quality with Clean Architecture, Material 3 UI, on-device voice, cloud LLM integration, live web search, and full phone control.
+SIA is an automated, responsive, intelligent AI companion app built as a **native Android (Kotlin)** application. Designed for production quality with Clean Architecture, Material 3 UI, on-device voice, cloud LLM integration, live web search, and full phone control.
 
 ## Features
 
 ### Core AI Companion
-- **Multi-LLM Provider Support** — Choose from 8 providers:
-  - **OpenAI** — GPT-4o, GPT-3.5, etc.
-  - **Google Gemini** — Gemini 1.5 Flash, Pro, etc.
-  - **OpenRouter** — Access to 100+ models via one API
-  - **Ollama** — Run local models on your device (no API key needed)
-  - **DeepSeek** — DeepSeek Chat, Coder, etc.
-  - **Google AI** — PaLM and Google models
-  - **Grok (xAI)** — Grok-beta and xAI models
+- **Multi-LLM Provider Support** — 19 providers:
+  - **OpenAI** — GPT-4o, GPT-4.1, o-series...
+  - **Anthropic Claude** — Claude Sonnet / Opus / Haiku (native Messages API)
+  - **Google Gemini** — Gemini 2.5 Flash/Pro (native API)
+  - **OpenRouter** — 100+ models via one key
+  - **Groq** — ultra-fast Llama / Mixtral / Gemma
+  - **DeepSeek** — DeepSeek Chat / Reasoner
+  - **Grok (xAI)**
+  - **Mistral AI**
+  - **Cerebras**
+  - **Together AI**
+  - **Fireworks AI**
+  - **Perplexity**
+  - **SambaNova**
+  - **Nebius AI**
+  - **Hyperbolic**
+  - **GitHub Models**
+  - **Ollama (Local)** — no API key needed
+  - **LM Studio (Local)** — no API key needed
   - **Custom** — Any OpenAI-compatible endpoint
+- **Fetch Models** — paste your API key, tap **Fetch Models** and every model of that provider (free + paid) is fetched. Search the list and pick any model.
 - **Bilingual responses** — English + Hinglish (Hindi in Latin script)
 - **Live web search** — SerpAPI-compatible search for current information
 - **Persistent memory** — Remembers key-value facts about you
 - **Chat history** — Full conversation persistence via Room database
 - **Reminders & tasks** — Scheduled reminders with notifications
 
-### Voice (On-Device)
+### Voice (Natural Female Neural Voice)
+- **Sia's Voice** — free Microsoft Edge Neural TTS (no API key), natural human female voices:
+  - **Neerja** (default) / Neerja Expressive — Indian English female
+  - **Swara** — Hindi female
+  - **Ava / Aria** — US English female
+  - **Sonia** — UK English female
+- **Auto-speak** — Sia speaks every assistant reply out loud
+- **Offline fallback** — Android `TextToSpeech` if the network fails
 - **Speech-to-Text** — Android `SpeechRecognizer` (mic → text)
-- **Text-to-Speech** — Android `TextToSpeech` (text → audio)
 - **Voice session service** — Foreground service for continuous voice interaction
 
 ### Phone Control
@@ -45,7 +63,7 @@ SAMIRA is an automated, responsive, intelligent AI companion app built as a **na
 
 ### GitHub Actions (Recommended)
 1. Push this repo to GitHub
-2. Go to **Actions → Build SAMIRA Release APK → Run workflow**
+2. Go to **Actions → Build SIA Release APK → Run workflow**
 3. Download the debug or release APK artifact
 
 ### Local (Android Studio / PC)
@@ -60,11 +78,12 @@ SAMIRA is an automated, responsive, intelligent AI companion app built as a **na
 ## Setup
 
 1. Install the APK on your Android device
-2. Open SAMIRA and complete onboarding
-3. Go to **Settings** and enter:
-   - LLM API Key + Base URL (default: `https://api.openai.com/v1`)
-   - LLM Model (default: `gpt-4o-mini`)
-   - Web Search API Key + Base URL (default: SerpAPI)
+2. Open SIA and complete onboarding
+3. Go to **Settings** and configure:
+   - Pick an **LLM Provider** (19 providers, e.g. OpenAI, Anthropic Claude, Gemini, Groq, OpenRouter, DeepSeek...)
+   - Paste your **LLM API Key** → tap **Fetch Models** → all models (free + paid) are listed → search & pick your model
+   - Pick **Sia Voice** (natural female neural voice: Neerja / Swara / Ava / Aria / Sonia)
+   - Optional: Web Search API Key + Base URL (default: SerpAPI)
 4. Grant runtime permissions when prompted (microphone, SMS, phone)
 5. Enable **Accessibility Service** for screen automation (tap/type)
 6. Start chatting or tap the mic to speak
@@ -83,8 +102,8 @@ SAMIRA is an automated, responsive, intelligent AI companion app built as a **na
 ## Project Structure
 
 ```
-Samira/
-├── app/src/main/java/com/samira/assistant/
+Sia/
+├── app/src/main/java/com/sia/assistant/
 │   ├── data/           # Data layer (Room, DAOs, Repository, Preferences)
 │   ├── domain/         # Domain layer (Use cases, Models, Gateways)
 │   ├── network/        # API implementations (LLM, Search)
