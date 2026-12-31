@@ -24,7 +24,7 @@ class ChatOrchestratorUseCase(
             val searchResult = try {
                 searchGateway.search(userText)
             } catch (e: Exception) {
-                SearchResponse(emptyList(), e.message)
+                SearchResponse(emptyList(), e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName)
             }
             if (searchResult.error == null && searchResult.results.isNotEmpty()) {
                 searchContext = searchResult.results.joinToString("\n") {
@@ -43,7 +43,7 @@ class ChatOrchestratorUseCase(
             val response = llmGateway.chat(messages)
             if (response.error != null) "Error: ${response.error}" else response.text
         } catch (e: Exception) {
-            "Error: ${e.message}"
+            "Error: ${e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName}"
         }
     }
 

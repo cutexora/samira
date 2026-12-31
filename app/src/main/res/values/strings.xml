@@ -125,6 +125,8 @@
     <string name="permission_accessibility">Accessibility permission is required for screen automation.</string>
     <string name="error_no_llm_key">API key not configured. Tap Settings to add it.</string>
     <string name="fetch_models">Fetch Models</string>
+    <string name="free_tag">FREE</string>
+    <string name="settings_open_hint">Tap to open Settings</string>
     <string name="voice_title">Sia Voice (Female)</string>
     <string name="voice_hint">Natural neural voice (free, no API key). Falls back to Android TTS offline.</string>
 </resources>

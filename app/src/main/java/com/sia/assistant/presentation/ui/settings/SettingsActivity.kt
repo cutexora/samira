@@ -7,16 +7,20 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
+import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -34,6 +38,8 @@ import com.sia.assistant.presentation.ui.sheets.MemoryBottomSheet
 import com.sia.assistant.presentation.ui.sheets.RemindersBottomSheet
 import com.sia.assistant.service.accessibility.ScreenAutomation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -54,6 +60,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var modelsStatus: TextView
 
     private var selectedProvider: LlmProvider = LlmProvider.OPENAI
+    private var fetchJob: Job? = null
+    private var modelDialog: AlertDialog? = null
+    private var lastFetchedKey: String = ""
 
     private val voiceOptions = listOf(
         "en-IN-NeerjaNeural" to "Neerja — Indian English (Female)",
@@ -132,34 +141,32 @@ class SettingsActivity : AppCompatActivity() {
             llmModel.setText(LlmProvider.defaultModel(picked))
             ollamaNote.visibility = if (picked == LlmProvider.OLLAMA) View.VISIBLE else View.GONE
             modelsStatus.text = ""
+            lastFetchedKey = ""
+            val key = llmKey.text?.toString().orEmpty().trim()
+            if (LlmProvider.needsApiKey(picked) && key.isBlank()) {
+                modelsStatus.text = "Paste your ${picked.displayName} API key — models will load automatically"
+            } else {
+                scheduleAutoFetch(delayMs = 150)
+            }
         }
 
-        // Fetch all models for the current provider (free + paid) and let user pick
-        fetchModelsBtn.setOnClickListener {
-            val provider = providers.firstOrNull { it.displayName == providerDropdown.text.toString() }
-                ?: selectedProvider
-            val key = llmKey.text?.toString().orEmpty().trim()
-            val base = llmBase.text?.toString().orEmpty().trim()
-                .ifEmpty { LlmProvider.defaultBaseUrl(provider) }
-            fetchModelsBtn.isEnabled = false
-            modelsStatus.text = "Fetching models…"
-            lifecycleScope.launch {
-                val result = withContext(Dispatchers.IO) {
-                    ModelFetcher().fetch(provider, key, base)
+        // As soon as the user pastes the API key, auto-fetch the latest working models
+        llmKey.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val key = s?.toString().orEmpty().trim()
+                if (key.isBlank()) {
+                    modelsStatus.text = ""
+                    return
                 }
-                fetchModelsBtn.isEnabled = true
-                if (result.error != null) {
-                    modelsStatus.text = "Error: ${result.error}"
-                    Toast.makeText(
-                        this@SettingsActivity,
-                        "Model fetch failed: ${result.error}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                } else {
-                    modelsStatus.text = "${result.models.size} models loaded — pick one"
-                    showModelPicker(result.models)
-                }
+                if (key.length < 12) return // wait for the full key
+                scheduleAutoFetch(delayMs = 800)
             }
+        })
+
+        fetchModelsBtn.setOnClickListener {
+            lifecycleScope.launch { doFetch(providers, auto = false) }
         }
 
         // Permission Rows
@@ -198,8 +205,7 @@ class SettingsActivity : AppCompatActivity() {
 
         // Save Button
         findViewById<MaterialButton>(R.id.save_settings).setOnClickListener {
-            val provider = providers.firstOrNull { it.displayName == providerDropdown.text.toString() }
-                ?: selectedProvider
+            val provider = currentProvider(providers)
             repository.saveProviderConfig(
                 provider.id,
                 llmKey.text?.toString().orEmpty().trim(),
@@ -222,24 +228,78 @@ class SettingsActivity : AppCompatActivity() {
         refreshPermissionBadges()
     }
 
-    /** Searchable dialog listing every fetched model (free + paid). */
-    private fun showModelPicker(models: List<String>) {
+    private fun currentProvider(providers: Array<LlmProvider>): LlmProvider =
+        providers.firstOrNull { it.displayName == providerDropdown.text.toString() } ?: selectedProvider
+
+    private fun scheduleAutoFetch(delayMs: Long) {
+        fetchJob?.cancel()
+        fetchJob = lifecycleScope.launch {
+            delay(delayMs)
+            doFetch(LlmProvider.values(), auto = true)
+        }
+    }
+
+    private suspend fun doFetch(providers: Array<LlmProvider>, auto: Boolean) {
+        val provider = currentProvider(providers)
+        val key = llmKey.text?.toString().orEmpty().trim()
+        val base = llmBase.text?.toString().orEmpty().trim()
+            .ifEmpty { LlmProvider.defaultBaseUrl(provider) }
+        if (LlmProvider.needsApiKey(provider) && key.isBlank()) {
+            modelsStatus.text = "Paste your ${provider.displayName} API key first"
+            return
+        }
+        val fetchSignature = "${provider.id}|$key|$base"
+        if (auto && fetchSignature == lastFetchedKey) return
+        lastFetchedKey = fetchSignature
+
+        fetchModelsBtn.isEnabled = false
+        modelsStatus.text = "Fetching working models…"
+        val result = withContext(Dispatchers.IO) {
+            ModelFetcher().fetch(provider, key, base)
+        }
+        fetchModelsBtn.isEnabled = true
+        if (result.error != null) {
+            modelsStatus.text = "Error: ${result.error}"
+            if (!auto) {
+                Toast.makeText(this, result.error, Toast.LENGTH_LONG).show()
+            }
+            lastFetchedKey = ""
+        } else {
+            val freeCount = result.models.count { it.isFree }
+            modelsStatus.text = "${result.models.size} working models · $freeCount FREE — tap Fetch Models to change"
+            showModelPicker(result.models)
+        }
+    }
+
+    /** Searchable dialog showing only latest working models with a FREE tag. */
+    private fun showModelPicker(models: List<ModelFetcher.ModelOption>) {
+        val freeCount = models.count { it.isFree }
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 0)
+            setPadding(0, 16, 0, 0)
+        }
+        val searchWrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 0, 48, 16)
         }
         val search = EditText(this).apply {
             hint = "Search models…"
             setSingleLine()
         }
+        searchWrap.addView(search)
+        layout.addView(searchWrap)
+
         val listView = ListView(this)
-        val listAdapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, models)
+        listView.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.heightPixels * 0.45f).toInt()
+        )
+        val listAdapter = ModelAdapter(models)
         listView.adapter = listAdapter
-        layout.addView(search)
         layout.addView(listView)
 
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Choose Model (${models.size})")
+            .setTitle("Choose Model · ${models.size} ($freeCount FREE)")
             .setView(layout)
             .setNegativeButton(R.string.cancel, null)
             .create()
@@ -248,21 +308,56 @@ class SettingsActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 val q = s?.toString()?.trim()?.lowercase().orEmpty()
-                listAdapter.clear()
-                if (q.isEmpty()) listAdapter.addAll(models)
-                else listAdapter.addAll(models.filter { it.lowercase().contains(q) })
-                listAdapter.notifyDataSetChanged()
+                listAdapter.update(
+                    if (q.isEmpty()) models
+                    else models.filter { it.id.lowercase().contains(q) }
+                )
             }
             override fun afterTextChanged(s: Editable?) {}
         })
 
         listView.setOnItemClickListener { _, _, position, _ ->
             val chosen = listAdapter.getItem(position) ?: return@setOnItemClickListener
-            llmModel.setText(chosen)
-            modelsStatus.text = "Selected: $chosen"
+            llmModel.setText(chosen.id)
+            modelsStatus.text = if (chosen.isFree) "Selected: ${chosen.id} · FREE" else "Selected: ${chosen.id}"
+            // Persist the choice immediately so it survives even without pressing Save
+            val provider = LlmProvider.values().firstOrNull { it.displayName == providerDropdown.text.toString() }
+                ?: selectedProvider
+            repository.saveProviderConfig(
+                provider.id,
+                llmKey.text?.toString().orEmpty().trim(),
+                llmBase.text?.toString().orEmpty().trim().ifEmpty { LlmProvider.defaultBaseUrl(provider) },
+                chosen.id
+            )
             dialog.dismiss()
         }
+
+        modelDialog?.dismiss()
+        modelDialog = dialog
         dialog.show()
+    }
+
+    /** Row adapter: model id + FREE badge. */
+    private inner class ModelAdapter(private var items: List<ModelFetcher.ModelOption>) : BaseAdapter() {
+        private val inflater = LayoutInflater.from(this@SettingsActivity)
+
+        fun update(newItems: List<ModelFetcher.ModelOption>) {
+            items = newItems
+            notifyDataSetChanged()
+        }
+
+        override fun getCount(): Int = items.size
+        override fun getItem(position: Int): ModelFetcher.ModelOption = items[position]
+        override fun getItemId(position: Int): Long = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val view = convertView ?: inflater.inflate(R.layout.item_model_row, parent, false)
+            val item = items[position]
+            view.findViewById<TextView>(R.id.model_name).text = item.id
+            val badge = view.findViewById<TextView>(R.id.model_free_badge)
+            badge.visibility = if (item.isFree) View.VISIBLE else View.GONE
+            return view
+        }
     }
 
     override fun onResume() {

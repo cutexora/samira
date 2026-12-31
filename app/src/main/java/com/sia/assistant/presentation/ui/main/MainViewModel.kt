@@ -128,7 +128,7 @@ class MainViewModel(
                     _speakEvent.value = reply
                 }
             } catch (e: Exception) {
-                _error.value = e.message ?: "Something went wrong"
+                _error.value = e.message?.takeIf { it.isNotBlank() } ?: "Something went wrong (${e.javaClass.simpleName})"
                 _typing.value = false
             }
         }

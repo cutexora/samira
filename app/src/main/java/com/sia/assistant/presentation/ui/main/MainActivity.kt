@@ -24,7 +24,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -43,7 +42,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var voice: VoiceController
 
     private lateinit var headerSubtitle: TextView
-    private lateinit var statusDot: View
     private lateinit var micBtn: ImageButton
     private lateinit var voiceBanner: LinearLayout
     private lateinit var voiceBannerText: TextView
@@ -66,9 +64,10 @@ class MainActivity : AppCompatActivity() {
             }
         })[MainViewModel::class.java]
 
-        val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         headerSubtitle = findViewById(R.id.header_subtitle)
-        statusDot = findViewById(R.id.status_dot)
+        findViewById<View>(R.id.header_container).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
         val recycler = findViewById<RecyclerView>(R.id.recycler)
         val emptyState = findViewById<ScrollView>(R.id.empty_state)
         val input = findViewById<EditText>(R.id.input)
@@ -77,39 +76,6 @@ class MainActivity : AppCompatActivity() {
         voiceBanner = findViewById(R.id.voice_banner)
         voiceBannerText = findViewById(R.id.voice_banner_text)
         typingIndicator = findViewById(R.id.typing_indicator)
-
-        // Setup Toolbar Menu
-        val autoSpeakItem = toolbar.menu.findItem(R.id.action_auto_speak)
-        autoSpeakItem?.isChecked = viewModel.isAutoSpeakEnabled()
-
-        toolbar.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.action_settings -> {
-                    startActivity(Intent(this, SettingsActivity::class.java))
-                    true
-                }
-                R.id.action_reminders -> {
-                    RemindersBottomSheet().show(supportFragmentManager, "reminders")
-                    true
-                }
-                R.id.action_memory -> {
-                    MemoryBottomSheet().show(supportFragmentManager, "memory")
-                    true
-                }
-                R.id.action_auto_speak -> {
-                    val newVal = !item.isChecked
-                    item.isChecked = newVal
-                    viewModel.setAutoSpeakEnabled(newVal)
-                    if (!newVal) voice.stop()
-                    true
-                }
-                R.id.action_clear_chat -> {
-                    confirmClearChat()
-                    true
-                }
-                else -> false
-            }
-        }
 
         // Quick Action Chips
         findViewById<Chip>(R.id.chip_reminders).setOnClickListener {
@@ -250,7 +216,6 @@ class MainActivity : AppCompatActivity() {
 
             override fun onResume(owner: LifecycleOwner) {
                 viewModel.loadConfig()
-                toolbar.menu.findItem(R.id.action_auto_speak)?.isChecked = viewModel.isAutoSpeakEnabled()
             }
 
             override fun onStop(owner: LifecycleOwner) {

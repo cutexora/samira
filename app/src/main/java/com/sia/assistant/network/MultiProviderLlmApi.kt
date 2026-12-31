@@ -1,6 +1,7 @@
 package com.sia.assistant.network
 
 import android.content.Context
+import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -15,17 +16,22 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 class MultiProviderLlmApi(private val context: Context) : LlmGateway {
 
     private val gson = Gson()
 
-    override suspend fun chat(messages: List<LlmMessage>): LlmResponse {
-        return try {
+    override suspend fun chat(messages: List<LlmMessage>): LlmResponse = withContext(Dispatchers.IO) {
+        try {
             val config = loadConfig()
             if (!config.isEnabled || (LlmProvider.needsApiKey(config.provider) && config.apiKey.isBlank())) {
-                return LlmResponse("", "API key not configured. Open Settings, pick a provider, paste your API key and fetch models.")
+                return@withContext LlmResponse(
+                    "",
+                    "API key not configured. Open Settings, pick a provider, paste your API key and fetch models."
+                )
             }
 
             val client = OkHttpClient.Builder()
@@ -39,8 +45,9 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
                 ApiStyle.OLLAMA -> callOllama(client, config, messages)
                 ApiStyle.OPENAI -> callOpenAiCompatible(client, config, messages)
             }
-        } catch (e: Exception) {
-            LlmResponse("", e.message ?: "Unknown LLM error")
+        } catch (t: Throwable) {
+            Log.e("SiaLlm", "chat request failed", t)
+            LlmResponse("", describeError(t))
         }
     }
 
@@ -98,7 +105,7 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
         client.newCall(builder.build()).execute().use { response ->
             val text = response.body?.string() ?: ""
             if (!response.isSuccessful) {
-                return LlmResponse("", "LLM HTTP ${response.code}: $text")
+                return LlmResponse("", httpErrorMessage(response.code, text))
             }
             return parseOpenAiResponse(text)
         }
@@ -151,7 +158,7 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
         client.newCall(request).execute().use { response ->
             val text = response.body?.string() ?: ""
             if (!response.isSuccessful) {
-                return LlmResponse("", "Gemini HTTP ${response.code}: $text")
+                return LlmResponse("", httpErrorMessage(response.code, text))
             }
             return parseGeminiResponse(text)
         }
@@ -193,7 +200,7 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
         client.newCall(request).execute().use { response ->
             val text = response.body?.string() ?: ""
             if (!response.isSuccessful) {
-                return LlmResponse("", "Anthropic HTTP ${response.code}: $text")
+                return LlmResponse("", httpErrorMessage(response.code, text))
             }
             return parseAnthropicResponse(text)
         }
@@ -230,7 +237,7 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
         client.newCall(request).execute().use { response ->
             val text = response.body?.string() ?: ""
             if (!response.isSuccessful) {
-                return LlmResponse("", "Ollama HTTP ${response.code}: $text")
+                return LlmResponse("", httpErrorMessage(response.code, text))
             }
             return parseOllamaResponse(text)
         }
@@ -263,7 +270,7 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
                 return LlmResponse(sb.toString())
             }
             LlmResponse(content.asJsonPrimitive.asString)
-        }.getOrDefault(LlmResponse("", "Failed to parse LLM response"))
+        }.getOrElse { LlmResponse("", "Bad response from provider: ${describeError(it)}") }
     }
 
     private fun parseGeminiResponse(text: String): LlmResponse {
@@ -294,7 +301,7 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
                 sb.append(t.asJsonPrimitive.asString)
             }
             LlmResponse(sb.toString())
-        }.getOrDefault(LlmResponse("", "Failed to parse Gemini response"))
+        }.getOrElse { LlmResponse("", "Bad response from Gemini: ${describeError(it)}") }
     }
 
     private fun parseAnthropicResponse(text: String): LlmResponse {
@@ -317,7 +324,7 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
                 }
             }
             LlmResponse(sb.toString())
-        }.getOrDefault(LlmResponse("", "Failed to parse Anthropic response"))
+        }.getOrElse { LlmResponse("", "Bad response from Anthropic: ${describeError(it)}") }
     }
 
     private fun parseOllamaResponse(text: String): LlmResponse {
@@ -326,6 +333,67 @@ class MultiProviderLlmApi(private val context: Context) : LlmGateway {
             val message = json.getAsJsonObject("message")
             val content = message?.get("content")?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.asString
             LlmResponse(content ?: "")
-        }.getOrDefault(LlmResponse("", "Failed to parse Ollama response"))
+        }.getOrElse { LlmResponse("", "Bad response from Ollama: ${describeError(it)}") }
+    }
+
+    /** Turns any thrown exception into a clear, human-readable error (never blank). */
+    private fun describeError(t: Throwable): String {
+        val messages = generateSequence(t) { it.cause }
+            .mapNotNull { it.message?.trim()?.takeIf { m -> m.isNotEmpty() } }
+            .distinct()
+            .toList()
+        val primary = t.javaClass.simpleName
+        val msg = messages.firstOrNull()
+        val text = when (t) {
+            is java.net.UnknownHostException ->
+                "No internet connection or server not found (${t.message ?: "DNS failed"}). Check your network."
+            is java.net.SocketTimeoutException ->
+                "Request timed out. Server took too long to respond — try again."
+            is java.net.ConnectException ->
+                "Could not connect to server (${t.message ?: "connection refused"}). Check the Base URL."
+            is javax.net.ssl.SSLException ->
+                "Secure connection failed (${t.message ?: "TLS error"})."
+            is com.google.gson.JsonParseException ->
+                "Invalid response format from server: ${t.message ?: primary}"
+            is IllegalArgumentException ->
+                "Invalid request — ${t.message ?: "bad URL or parameter"}"
+            else -> when {
+                msg != null -> if (messages.size > 1) "$msg (${messages.drop(1).joinToString(" → ")})" else msg
+                else -> "Request failed ($primary)"
+            }
+        }
+        return text.trim().ifEmpty { "Request failed ($primary)" }.take(400)
+    }
+
+    /** Pulls the provider's real error message out of an HTTP error body. */
+    private fun httpErrorMessage(code: Int, raw: String): String {
+        val apiMsg = runCatching {
+            val el = JsonParser.parseString(raw)
+            if (!el.isJsonObject) return@runCatching null
+            val obj = el.asJsonObject
+            val err = obj.get("error")
+            when {
+                err == null -> obj.get("message")?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.asString
+                err.isJsonObject -> {
+                    val eo = err.asJsonObject
+                    eo.get("message")?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.asString
+                        ?: eo.get("error_description")?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.asString
+                }
+                err.isJsonPrimitive -> err.asJsonPrimitive.asString
+                else -> null
+            }
+        }.getOrNull()
+        val hint = when (code) {
+            400 -> "Bad request"
+            401 -> "Invalid API key"
+            402 -> "Payment required / credits exhausted"
+            403 -> "Access denied (key not allowed for this model)"
+            404 -> "Not found — check Base URL / Model name"
+            429 -> "Rate limit reached — wait a bit and try again"
+            in 500..599 -> "Provider server error"
+            else -> "HTTP $code"
+        }
+        val detail = (apiMsg ?: raw.replace(Regex("\\s+"), " ")).trim().take(240)
+        return if (detail.isBlank()) "$hint (HTTP $code)" else "$hint: $detail"
     }
 }
