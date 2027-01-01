@@ -7,22 +7,27 @@ import android.view.View
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.gson.JsonParser
 import com.sia.assistant.R
 import com.sia.assistant.data.repository.AppRepository
 import com.sia.assistant.di.SiaApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Logs the user into their own DeepSeek account inside a WebView (the official
- * sign-in page), then grabs the session token from localStorage and hands it
- * to the built-in DeepSeekClient. No API key, no third-party proxy.
+ * sign-in page), waits until the page actually stores a token, verifies that
+ * token against DeepSeek (/users/current), and only then hands it to the
+ * built-in DeepSeekClient. No API key, no third-party proxy.
  */
 class LoginActivity : AppCompatActivity() {
 
@@ -30,6 +35,8 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
 
     private var handledToken = false
+    private var validating = false
+    private val rejectedTokens = mutableSetOf<String>()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +49,14 @@ class LoginActivity : AppCompatActivity() {
 
         webView = findViewById(R.id.login_webview)
         progress = findViewById(R.id.login_progress)
+
+        // Fresh login session: wipe any old WebView cookies / localStorage / cache
+        runCatching {
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+            WebStorage.getInstance().deleteAllData()
+            webView.clearCache(true)
+        }
 
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
@@ -111,29 +126,43 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun handleToken(token: String?) {
-        if (handledToken) return
-        val raw = token?.trim().orEmpty()
-        if (raw.isEmpty()) return
+        if (handledToken || validating) return
+        val clean = token?.trim().orEmpty()
+        if (clean.isEmpty() || clean.length < 10) return
+        if (rejectedTokens.contains(clean)) return
 
-        val value = runCatching {
-            val el = JsonParser.parseString(raw)
-            if (el.isJsonObject && el.asJsonObject.has("value")) {
-                el.asJsonObject.get("value").asString
-            } else {
-                raw
-            }
-        }.getOrDefault(raw).trim()
-
-        if (value.length < 10) return
-        handledToken = true
-
+        validating = true
         val app = application as SiaApp
-        AppRepository.getInstance(this).saveSetting("deepseek_token", value)
-        app.deepSeek.clearSession()
 
-        Toast.makeText(this, R.string.login_success_toast, Toast.LENGTH_SHORT).show()
-        setResult(RESULT_OK)
-        finish()
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { app.deepSeek.checkToken(clean) }
+            validating = false
+            when (result) {
+                true -> {
+                    handledToken = true
+                    AppRepository.getInstance(this@LoginActivity).saveSetting("deepseek_token", clean)
+                    app.deepSeek.clearSession()
+                    Toast.makeText(this@LoginActivity, R.string.login_success_toast, Toast.LENGTH_SHORT).show()
+                    setResult(RESULT_OK)
+                    finish()
+                }
+                false -> {
+                    // Not a real logged-in token — discard it, clean storage, keep waiting for actual sign-in
+                    rejectedTokens.add(clean)
+                    webView.evaluateJavascript(
+                        "try{localStorage.removeItem('userToken');sessionStorage.removeItem('userToken');}catch(e){}",
+                        null
+                    )
+                }
+                null -> {
+                    // Network hiccup — let the probe try again with the same token shortly
+                    webView.evaluateJavascript(
+                        "window.__siaLastRec=null; if(window.__siaProbeTick) window.__siaProbeTick();",
+                        null
+                    )
+                }
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -144,27 +173,31 @@ class LoginActivity : AppCompatActivity() {
     companion object {
         private const val PROBE_JS = """
 (function(){
-  if (window.__siaTokenProbe) return;
+  if (window.__siaProbeOn) { window.__siaProbeTick && window.__siaProbeTick(); return; }
+  window.__siaProbeOn = true;
+  window.__siaLastRec = null;
   function pick(){
     try {
       var raw = localStorage.getItem('userToken') || sessionStorage.getItem('userToken');
       if (!raw) return null;
-      var tok = raw;
-      try { var o = JSON.parse(raw); if (o && o.value) tok = o.value; } catch(e) {}
+      var parsed;
+      try { parsed = JSON.parse(raw); } catch(e) { return null; }
+      var tok = '';
+      if (typeof parsed === 'string') tok = parsed;
+      else if (parsed && typeof parsed.value === 'string') tok = parsed.value;
       tok = (tok || '').trim();
       return tok.length > 10 ? tok : null;
     } catch(e) { return null; }
   }
-  function tick(){
+  window.__siaProbeTick = function(){
     var t = pick();
-    if (t) {
-      clearInterval(window.__siaTokenProbe);
-      window.__siaTokenProbe = null;
+    if (t && t !== window.__siaLastRec) {
+      window.__siaLastRec = t;
       try { SiaLogin.onToken(t); } catch(e) {}
     }
-  }
-  window.__siaTokenProbe = setInterval(tick, 700);
-  tick();
+  };
+  setInterval(window.__siaProbeTick, 600);
+  window.__siaProbeTick();
 })();
 """
     }

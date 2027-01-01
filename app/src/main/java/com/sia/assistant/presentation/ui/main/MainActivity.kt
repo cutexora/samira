@@ -142,6 +142,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        viewModel.loginNeeded.observe(this) { needed ->
+            if (needed) {
+                loginPrompted = true
+                viewModel.consumeLoginNeeded()
+                startActivity(Intent(this, LoginActivity::class.java))
+            }
+        }
+
         viewModel.error.observe(this) { err ->
             if (err != null) {
                 Toast.makeText(this, err, Toast.LENGTH_LONG).show()

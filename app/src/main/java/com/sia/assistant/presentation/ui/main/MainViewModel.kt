@@ -49,7 +49,12 @@ class MainViewModel(
     private val _speakEvent = MutableLiveData<String?>(null)
     val speakEvent: LiveData<String?> = _speakEvent
 
+    private val _loginNeeded = MutableLiveData(false)
+    val loginNeeded: LiveData<Boolean> = _loginNeeded
+
     private var sending = false
+    private var validatingToken = false
+    private var lastInvalidToken: String? = null
 
     init {
         loadHistory()
@@ -73,12 +78,32 @@ class MainViewModel(
     fun loadConfig() {
         viewModelScope.launch {
             _config.value = GetAppConfigUseCase(repository).invoke()
+            val tok = deepSeek.token()
+            if (tok.isBlank()) {
+                _providerSubtitle.value = "Tap here to login with DeepSeek"
+                return@launch
+            }
             _providerSubtitle.value = when {
-                !deepSeek.isLoggedIn() -> "Tap here to login with DeepSeek"
                 repository.getBoolean("thinking_enabled", false) -> "DeepSeek · DeepThink"
                 else -> "DeepSeek · Instant"
             }
+            // Verify the saved token once (per token value) so we never sit on a dead login
+            if (!validatingToken && tok != lastInvalidToken) {
+                validatingToken = true
+                val ok = deepSeek.checkToken(tok)
+                validatingToken = false
+                if (ok == false) {
+                    lastInvalidToken = tok
+                    deepSeek.logout()
+                    _providerSubtitle.value = "Login expired — tap here to login"
+                    _loginNeeded.value = true
+                }
+            }
         }
+    }
+
+    fun consumeLoginNeeded() {
+        _loginNeeded.value = false
     }
 
     fun isAutoSpeakEnabled(): Boolean = repository.getBoolean("auto_speak", false)
@@ -138,6 +163,13 @@ class MainViewModel(
                 if (isAutoSpeakEnabled()) {
                     _speakEvent.value = finalText
                 }
+            } catch (e: DeepSeekClient.TokenExpiredException) {
+                deepSeek.logout()
+                removeOrMarkPartial(aiTs, streamBuf.toString())
+                _error.value = "DeepSeek login expired — please login again"
+                _loginNeeded.value = true
+                _providerSubtitle.value = "Login expired — tap here to login"
+                _typing.value = false
             } catch (e: Exception) {
                 val partial = streamBuf.toString()
                 val currentList = _messages.value.orEmpty()
@@ -153,6 +185,17 @@ class MainViewModel(
                 _typing.value = false
             } finally {
                 sending = false
+            }
+        }
+    }
+
+    private fun removeOrMarkPartial(aiTs: Long, partial: String) {
+        val currentList = _messages.value.orEmpty()
+        _messages.value = if (partial.isBlank()) {
+            currentList.filterNot { it.id == aiTs }
+        } else {
+            currentList.map {
+                if (it.id == aiTs) it.copy(content = partial + "\n\n[interrupted]") else it
             }
         }
     }

@@ -42,6 +42,42 @@ class DeepSeekClient(private val context: Context) {
 
     private class SessionInvalidException(message: String) : Exception(message)
 
+    class TokenExpiredException(message: String) : Exception(message)
+
+    /**
+     * Verifies a DeepSeek user token against /users/current.
+     * Returns true = valid, false = invalid/expired, null = network error (unknown).
+     */
+    suspend fun checkToken(tok: String): Boolean? = withContext(Dispatchers.IO) {
+        if (tok.isBlank()) return@withContext false
+        try {
+            val request = Request.Builder()
+                .url("$BASE/users/current")
+                .headers(authHeaders(tok))
+                .get()
+                .build()
+            client.newCall(request).execute().use { response ->
+                val raw = response.body?.string().orEmpty()
+                if (response.code == 401 || response.code == 403) return@withContext false
+                if (!response.isSuccessful) return@withContext null
+                val root = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull()
+                    ?: return@withContext null
+                val code = root.get("code")?.let { runCatching { it.asJsonPrimitive.asInt }.getOrNull() } ?: 0
+                if (code == 40002 || code == 40003) return@withContext false
+                if (code != 0) return@withContext null
+                val data = root.getAsJsonObject("data")
+                val bizCode = data?.get("biz_code")?.let { runCatching { it.asJsonPrimitive.asInt }.getOrNull() } ?: 0
+                if (bizCode == 0) return@withContext true
+                val bizMsg = data?.stringOrNull("biz_msg").orEmpty()
+                if (bizMsg.contains("TOKEN", true)) return@withContext false
+                return@withContext null
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "checkToken network error: ${e.message}")
+            null
+        }
+    }
+
     fun token(): String = repository.getSetting("deepseek_token").orEmpty().trim()
 
     fun isLoggedIn(): Boolean = token().isNotBlank()
@@ -140,8 +176,8 @@ class DeepSeekClient(private val context: Context) {
                 val raw = response.body?.string().orEmpty()
                 val msg = parseHttpError(response.code, raw)
                 if (isSessionError(response.code, raw, msg)) throw SessionInvalidException(msg)
-                if (response.code == 401 || raw.contains("40003") || msg.contains("INVALID_TOKEN", true)) {
-                    throw IllegalStateException("DeepSeek login expired. Tap the top bar and login again.")
+                if (response.code == 401 || raw.contains("40003") || msg.contains("INVALID_TOKEN", true) || raw.contains("40002")) {
+                    throw TokenExpiredException("DeepSeek login expired — please login again")
                 }
                 throw IllegalStateException(msg)
             }
@@ -365,7 +401,7 @@ class DeepSeekClient(private val context: Context) {
         if (code != 0) {
             val msg = root.stringOrNull("msg").orEmpty()
             if (code == 40002 || code == 40003 || msg.contains("TOKEN", true)) {
-                throw IllegalStateException("DeepSeek login expired. Tap the top bar and login again.")
+                throw TokenExpiredException("DeepSeek login expired — please login again")
             }
             throw IllegalStateException("DeepSeek $action failed: ${msg.ifBlank { "code $code" }}")
         }
