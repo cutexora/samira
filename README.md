@@ -5,31 +5,15 @@ SIA is an automated, responsive, intelligent AI companion app built as a **nativ
 ## Features
 
 ### Core AI Companion
-- **Multi-LLM Provider Support** — 19 providers:
-  - **OpenAI** — GPT-4o, GPT-4.1, o-series...
-  - **Anthropic Claude** — Claude Sonnet / Opus / Haiku (native Messages API)
-  - **Google Gemini** — Gemini 2.5 Flash/Pro (native API)
-  - **OpenRouter** — 100+ models via one key
-  - **Groq** — ultra-fast Llama / Mixtral / Gemma
-  - **DeepSeek** — DeepSeek Chat / Reasoner
-  - **Grok (xAI)**
-  - **Mistral AI**
-  - **Cerebras**
-  - **Together AI**
-  - **Fireworks AI**
-  - **Perplexity**
-  - **SambaNova**
-  - **Nebius AI**
-  - **Hyperbolic**
-  - **GitHub Models**
-  - **Ollama (Local)** — no API key needed
-  - **LM Studio (Local)** — no API key needed
-  - **Custom** — Any OpenAI-compatible endpoint
-- **Fetch Models** — paste your API key, tap **Fetch Models** and every model of that provider (free + paid) is fetched. Search the list and pick any model.
+- **Built-in DeepSeek backend** — talks directly to `chat.deepseek.com` exactly like the official app:
+  - Login once with your own DeepSeek account inside the app (WebView sign-in — **no API key, no provider setup**)
+  - Streaming replies (SSE) with the official DeepSeekHashV1 PoW solved natively on-device
+  - **Instant** and **DeepThink (R1 reasoning)** modes — toggle in Settings
+  - **Web search** mode — DeepSeek searches the live web for you
+  - Conversation sessions continue on DeepSeek's side, so SIA remembers context
 - **Bilingual responses** — English + Hinglish (Hindi in Latin script)
-- **Live web search** — SerpAPI-compatible search for current information
-- **Persistent memory** — Remembers key-value facts about you
-- **Chat history** — Full conversation persistence via Room database
+- **Persistent memory** — Remembers key-value facts about you (injected into every prompt)
+- **Chat history** — Full conversation persistence locally
 - **Reminders & tasks** — Scheduled reminders with notifications
 
 ### Voice (Natural Female Neural Voice)
@@ -79,14 +63,14 @@ SIA is an automated, responsive, intelligent AI companion app built as a **nativ
 
 1. Install the APK on your Android device
 2. Open SIA and complete onboarding
-3. Go to **Settings** and configure:
-   - Pick an **LLM Provider** (19 providers, e.g. OpenAI, Anthropic Claude, Gemini, Groq, OpenRouter, DeepSeek...)
-   - Paste your **LLM API Key** → tap **Fetch Models** → all models (free + paid) are listed → search & pick your model
-   - Pick **Sia Voice** (natural female neural voice: Neerja / Swara / Ava / Aria / Sonia)
-   - Optional: Web Search API Key + Base URL (default: SerpAPI)
-4. Grant runtime permissions when prompted (microphone, SMS, phone)
-5. Enable **Accessibility Service** for screen automation (tap/type)
-6. Start chatting or tap the mic to speak
+3. **Login with DeepSeek** — on first launch the DeepSeek sign-in page opens inside the app. Sign in with your DeepSeek account; SIA grabs the session token from the page and stores it only on this device. (You can also re-login / logout from **Settings → DeepSeek Account**.)
+4. Optional, in **Settings**:
+   - Toggle **DeepThink (R1 reasoning)** for harder questions
+   - Toggle **Web search** (on by default)
+   - Toggle **Auto-speak replies** and pick **Sia Voice** (Neerja / Swara / Ava / Aria / Sonia)
+5. Grant runtime permissions when prompted (microphone, SMS, phone)
+6. Enable **Accessibility Service** for screen automation (tap/type)
+7. Start chatting or tap the mic to speak (tap the top bar for Settings)
 
 ## Permissions
 
@@ -97,7 +81,7 @@ SIA is an automated, responsive, intelligent AI companion app built as a **nativ
 | Phone | Make calls |
 | Accessibility | Screen tap/type automation |
 | Notifications | Reminder alerts |
-| Internet | LLM API and web search |
+| Internet | DeepSeek chat (built-in backend) and voice TTS |
 
 ## Project Structure
 
@@ -121,4 +105,5 @@ Sia/
 - Screen automation and SMS/call require special Android permissions
 - Accessibility Service must be manually enabled in device Settings
 - Use only on devices and accounts you own
-- API keys are stored locally in encrypted DataStore preferences
+- Your DeepSeek login token is stored locally in the app's private preferences and never leaves the device
+- `librscrypto.so` (arm64-v8a) is the native DeepSeekHashV1 PoW solver; `PowCalculator.kt` (JNI) wraps it

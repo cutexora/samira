@@ -30,6 +30,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sia.assistant.R
 import com.sia.assistant.data.repository.AppRepository
 import com.sia.assistant.di.SiaApp
+import com.sia.assistant.presentation.ui.login.LoginActivity
 import com.sia.assistant.presentation.ui.settings.SettingsActivity
 import com.sia.assistant.presentation.ui.sheets.MemoryBottomSheet
 import com.sia.assistant.presentation.ui.sheets.RemindersBottomSheet
@@ -49,6 +50,7 @@ class MainActivity : AppCompatActivity() {
 
     private val dotAnimators = mutableListOf<ObjectAnimator>()
     private var defaultSubtitle: String = "Online"
+    private var loginPrompted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,7 +62,7 @@ class MainActivity : AppCompatActivity() {
         viewModel = ViewModelProvider(this, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return MainViewModel(application, repository, app.llmGateway, app.searchGateway) as T
+                return MainViewModel(application, repository, app.deepSeek) as T
             }
         })[MainViewModel::class.java]
 
@@ -216,6 +218,11 @@ class MainActivity : AppCompatActivity() {
 
             override fun onResume(owner: LifecycleOwner) {
                 viewModel.loadConfig()
+                val app = application as SiaApp
+                if (!app.deepSeek.isLoggedIn() && !loginPrompted) {
+                    loginPrompted = true
+                    startActivity(Intent(this@MainActivity, LoginActivity::class.java))
+                }
             }
 
             override fun onStop(owner: LifecycleOwner) {

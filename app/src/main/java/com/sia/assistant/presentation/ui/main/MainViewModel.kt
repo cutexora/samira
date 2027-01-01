@@ -9,20 +9,16 @@ import androidx.lifecycle.viewModelScope
 import com.sia.assistant.data.repository.AppRepository
 import com.sia.assistant.domain.model.AppConfig
 import com.sia.assistant.domain.model.ChatItem
-import com.sia.assistant.domain.model.LlmProvider
-import com.sia.assistant.domain.usecase.ChatOrchestratorUseCase
 import com.sia.assistant.domain.usecase.ClearChatUseCase
 import com.sia.assistant.domain.usecase.GetAppConfigUseCase
-import com.sia.assistant.domain.usecase.LlmGateway
-import com.sia.assistant.domain.usecase.LlmMessage
 import com.sia.assistant.domain.usecase.SaveChatExchangeUseCase
 import com.sia.assistant.domain.usecase.SaveMemoryUseCase
 import com.sia.assistant.domain.usecase.SaveReminderUseCase
-import com.sia.assistant.domain.usecase.SearchGateway
+import com.sia.assistant.network.DeepSeekClient
 import kotlinx.coroutines.launch
 
 val SYSTEM_PROMPT = """
-You are SIA, a premium, responsive, intelligent AI companion.
+You are SIA, a premium, warm, intelligent AI companion living on the user's phone.
 You are bilingual: respond naturally in English or Hinglish (Hindi in Latin script) matching the user's language.
 You can help with daily questions, planning, writing, coding, reminders, memory, and device control.
 When live web search results are provided, use them concisely and accurately.
@@ -32,8 +28,7 @@ Be warm, practical, clear, and concise like a real flagship assistant. Never cla
 class MainViewModel(
     application: Application,
     private val repository: AppRepository,
-    private val llmGateway: LlmGateway,
-    private val searchGateway: SearchGateway?
+    private val deepSeek: DeepSeekClient
 ) : AndroidViewModel(application) {
 
     private val _messages = MutableLiveData<List<ChatItem>>(emptyList())
@@ -48,11 +43,13 @@ class MainViewModel(
     private val _config = MutableLiveData<AppConfig?>(null)
     val config: LiveData<AppConfig?> = _config
 
-    private val _providerSubtitle = MutableLiveData("Online")
+    private val _providerSubtitle = MutableLiveData("Tap here to login with DeepSeek")
     val providerSubtitle: LiveData<String> = _providerSubtitle
 
     private val _speakEvent = MutableLiveData<String?>(null)
     val speakEvent: LiveData<String?> = _speakEvent
+
+    private var sending = false
 
     init {
         loadHistory()
@@ -76,14 +73,10 @@ class MainViewModel(
     fun loadConfig() {
         viewModelScope.launch {
             _config.value = GetAppConfigUseCase(repository).invoke()
-            val map = repository.getProviderConfig()
-            val provider = LlmProvider.fromId(map["provider"] ?: LlmProvider.OPENAI.id)
-            val model = map["model"] ?: LlmProvider.defaultModel(provider)
-            val hasKey = (map["apiKey"] ?: "").isNotBlank() || provider == LlmProvider.OLLAMA
-            _providerSubtitle.value = if (hasKey) {
-                "${provider.displayName} · $model"
-            } else {
-                "Tap Settings to add API key"
+            _providerSubtitle.value = when {
+                !deepSeek.isLoggedIn() -> "Tap here to login with DeepSeek"
+                repository.getBoolean("thinking_enabled", false) -> "DeepSeek · DeepThink"
+                else -> "DeepSeek · Instant"
             }
         }
     }
@@ -96,40 +89,70 @@ class MainViewModel(
 
     fun send(text: String) {
         val clean = text.trim()
-        if (clean.isEmpty()) return
+        if (clean.isEmpty() || sending) return
+        sending = true
         val now = System.currentTimeMillis()
         val current = _messages.value.orEmpty()
         val userItem = ChatItem(now, "user", clean, now)
-        _messages.value = current + userItem
+        val aiTs = now + 1
+        val placeholder = ChatItem(aiTs, "assistant", "", aiTs)
+        _messages.value = current + userItem + placeholder
         _typing.value = true
         _error.value = null
 
         viewModelScope.launch {
+            val streamBuf = StringBuilder()
             try {
-                // Inject persisted memories into system prompt so SIA remembers facts
+                // Inject persisted memories right into the prompt so SIA remembers facts
                 val memories = repository.getAllMemory()
-                val enrichedPrompt = if (memories.isNotEmpty()) {
+                val prompt = if (memories.isNotEmpty()) {
                     val memBlock = memories.entries.joinToString("\n") { "- ${it.key}: ${it.value}" }
-                    "$SYSTEM_PROMPT\n\nSaved facts about the user:\n$memBlock"
+                    "$SYSTEM_PROMPT\n\nSaved facts about the user:\n$memBlock\n\nUser: $clean"
                 } else {
-                    SYSTEM_PROMPT
+                    "$SYSTEM_PROMPT\n\nUser: $clean"
                 }
-                val orchestrator = ChatOrchestratorUseCase(llmGateway, searchGateway, enrichedPrompt)
-                val history = current.map { LlmMessage(it.role, it.content) }
-                val reply = orchestrator.invoke(clean, history)
+                val thinking = repository.getBoolean("thinking_enabled", false)
+                val search = repository.getBoolean("web_search_enabled", false)
 
-                val replyTs = System.currentTimeMillis()
-                val assistantItem = ChatItem(replyTs, "assistant", reply, replyTs)
-                _messages.value = _messages.value.orEmpty() + assistantItem
-                SaveChatExchangeUseCase(repository).invoke(clean, reply)
+                val reply = deepSeek.chatStream(prompt, thinking, search) { delta ->
+                    streamBuf.append(delta)
+                    val snapshot = streamBuf.toString()
+                    val updated = _messages.value.orEmpty().map {
+                        if (it.id == aiTs) it.copy(content = snapshot) else it
+                    }
+                    _messages.postValue(updated)
+                }
+
+                val finalText = reply.ifBlank { streamBuf.toString() }
+                if (finalText.isBlank()) {
+                    throw IllegalStateException("DeepSeek returned an empty reply")
+                }
+
+                val doneTs = System.currentTimeMillis()
+                _messages.value = _messages.value.orEmpty().map {
+                    if (it.id == aiTs) it.copy(content = finalText, timestamp = doneTs) else it
+                }
+                SaveChatExchangeUseCase(repository).invoke(clean, finalText)
                 _typing.value = false
 
-                if (isAutoSpeakEnabled() && !reply.startsWith("Error:")) {
-                    _speakEvent.value = reply
+                if (isAutoSpeakEnabled()) {
+                    _speakEvent.value = finalText
                 }
             } catch (e: Exception) {
-                _error.value = e.message?.takeIf { it.isNotBlank() } ?: "Something went wrong (${e.javaClass.simpleName})"
+                val partial = streamBuf.toString()
+                val currentList = _messages.value.orEmpty()
+                _messages.value = if (partial.isBlank()) {
+                    currentList.filterNot { it.id == aiTs }
+                } else {
+                    currentList.map {
+                        if (it.id == aiTs) it.copy(content = partial + "\n\n[interrupted]") else it
+                    }
+                }
+                _error.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "Something went wrong (${e.javaClass.simpleName})"
                 _typing.value = false
+            } finally {
+                sending = false
             }
         }
     }
@@ -141,6 +164,7 @@ class MainViewModel(
     fun clearChat() {
         viewModelScope.launch {
             ClearChatUseCase(repository).invoke()
+            deepSeek.clearSession()
             _messages.value = emptyList()
         }
     }

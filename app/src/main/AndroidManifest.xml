@@ -59,6 +59,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".presentation.ui.login.LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".presentation.ui.main.MainActivity" />
+
+        <activity
             android:name=".presentation.ui.settings.SettingsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"

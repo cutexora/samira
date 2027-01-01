@@ -8,13 +8,13 @@
     <string name="onboarding_badge">INTELLIGENT AI COMPANION</string>
     <string name="onboarding_title">Meet SIA</string>
     <string name="onboarding_subtitle">Voice-first, bilingual (English &amp; Hinglish), and deeply integrated with your phone.</string>
-    <string name="onboarding_feat_1_title">Multi-Provider AI</string>
-    <string name="onboarding_feat_1_desc">Connect OpenAI, Gemini, DeepSeek, OpenRouter, Grok, or local Ollama.</string>
+    <string name="onboarding_feat_1_title">DeepSeek Built-in</string>
+    <string name="onboarding_feat_1_desc">Chat directly with DeepSeek using your own account — no API keys.</string>
     <string name="onboarding_feat_2_title">Voice-First Companion</string>
     <string name="onboarding_feat_2_desc">Speak naturally in English or Hinglish with instant voice replies.</string>
     <string name="onboarding_feat_3_title">Smart Phone Control</string>
     <string name="onboarding_feat_3_desc">Open apps, set reminders, remember facts, and automate tasks safely.</string>
-    <string name="onboarding_privacy">Your API keys stay strictly on your device.</string>
+    <string name="onboarding_privacy">Your DeepSeek login stays strictly on your device.</string>
     <string name="onboarding_continue">Get Started</string>
 
     <!-- Chat Main Screen -->
@@ -61,25 +61,28 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">Configure AI models, voice, search &amp; permissions</string>
-    <string name="section_ai_provider">AI Provider</string>
-    <string name="section_ai_provider_desc">Choose your preferred language model and enter your credentials.</string>
-    <string name="provider_label">Provider</string>
-    <string name="llm_api_key">API Key</string>
-    <string name="llm_base_url">Base URL</string>
-    <string name="llm_model">Model Name</string>
-    <string name="ollama_note">Ollama runs locally — no API key required.</string>
+    <string name="settings_subtitle">Manage DeepSeek, voice, permissions &amp; data</string>
 
-    <string name="section_web_search">Live Web Search</string>
-    <string name="section_web_search_desc">Enrich answers with real-time search results via SerpAPI.</string>
-    <string name="toggle_web_search">Enable web search</string>
-    <string name="toggle_web_search_sub">Automatically search for news, weather &amp; live info</string>
-    <string name="search_api_key">Search API Key</string>
-    <string name="search_base_url">Search Endpoint URL</string>
+    <string name="section_account">DeepSeek Account</string>
+    <string name="section_account_desc">Login once — SIA talks to DeepSeek directly, no API key.</string>
+    <string name="account_login_btn">Login with DeepSeek</string>
+    <string name="account_relogin_btn">Re-login with DeepSeek</string>
+    <string name="account_logout_btn">Logout</string>
+    <string name="account_logged_in">Connected — DeepSeek account active</string>
+    <string name="account_not_logged_in">Not logged in</string>
+    <string name="login_title">DeepSeek Login</string>
+    <string name="login_subtitle">Sign in with your DeepSeek account. The login stays only on this device.</string>
+    <string name="login_success_toast">Logged in with DeepSeek</string>
+    <string name="logout_toast">Logged out</string>
 
-    <string name="section_voice">Voice &amp; Experience</string>
+    <string name="section_ai">DeepSeek AI</string>
+    <string name="section_ai_desc">Instant, DeepThink and live web search — powered by DeepSeek.</string>
+    <string name="toggle_thinking">DeepThink (R1 reasoning)</string>
+    <string name="toggle_thinking_sub">Deeper step-by-step reasoning for harder questions</string>
+    <string name="toggle_web_search">Web search</string>
+    <string name="toggle_web_search_sub">Let DeepSeek search the live web for news, weather &amp; facts</string>
     <string name="toggle_auto_speak">Auto-speak replies</string>
-    <string name="toggle_auto_speak_sub">Read SIA\'s answers aloud using on-device TTS</string>
+    <string name="toggle_auto_speak_sub">Read SIA\'s answers aloud automatically</string>
 
     <string name="section_permissions">Permissions &amp; Control</string>
     <string name="section_permissions_desc">Manage device access for voice, calling, SMS &amp; screen automation.</string>
@@ -101,9 +104,9 @@
     <string name="action_manage_reminders">Manage Reminders</string>
     <string name="action_reset_all">Reset All App Data</string>
     <string name="reset_title">Reset all app data?</string>
-    <string name="reset_message">This will erase chat history, saved memories, reminders, and API settings.</string>
+    <string name="reset_message">This will erase chat history, saved memories, reminders, your DeepSeek login and all settings.</string>
     <string name="settings_saved">Configuration saved</string>
-    <string name="settings_hint">API keys are stored locally on your device. Voice and phone controls run natively on Android.</string>
+    <string name="settings_hint">Your DeepSeek login is stored locally on this device only. Voice and phone controls run natively on Android.</string>
     <string name="accessibility_service_description">SIA uses Accessibility Service to tap and type on your screen when you ask.</string>
 
     <!-- Bottom Sheets -->
