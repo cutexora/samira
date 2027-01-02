@@ -18,6 +18,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.sia.assistant.R
+import com.sia.assistant.agent.AgentTools
 import com.sia.assistant.data.repository.AppRepository
 import com.sia.assistant.di.SiaApp
 import com.sia.assistant.presentation.ui.login.LoginActivity
@@ -34,6 +35,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var switchThinking: MaterialSwitch
     private lateinit var switchWebSearch: MaterialSwitch
     private lateinit var switchAutoSpeak: MaterialSwitch
+    private lateinit var switchAgent: MaterialSwitch
     private lateinit var voiceSpinner: Spinner
 
     private val voiceOptions = listOf(
@@ -61,6 +63,7 @@ class SettingsActivity : AppCompatActivity() {
         switchThinking = findViewById(R.id.switch_thinking)
         switchWebSearch = findViewById(R.id.switch_web_search)
         switchAutoSpeak = findViewById(R.id.switch_auto_speak)
+        switchAgent = findViewById(R.id.switch_agent)
         voiceSpinner = findViewById(R.id.voice_spinner)
 
         val voiceAdapter = ArrayAdapter(
@@ -73,6 +76,7 @@ class SettingsActivity : AppCompatActivity() {
         switchThinking.isChecked = repository.getBoolean("thinking_enabled", false)
         switchWebSearch.isChecked = repository.getBoolean("web_search_enabled", true)
         switchAutoSpeak.isChecked = repository.getBoolean("auto_speak", false)
+        switchAgent.isChecked = repository.getBoolean("agent_enabled", true)
 
         val savedVoice = repository.getSetting("voice_name") ?: "en-IN-NeerjaNeural"
         voiceOptions.forEachIndexed { index, option ->
@@ -102,6 +106,31 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<View>(R.id.perm_row_accessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+        findViewById<View>(R.id.perm_row_termux).setOnClickListener {
+            val termuxInstalled = runCatching {
+                packageManager.getPackageInfo("com.termux", 0)
+                true
+            }.getOrDefault(false)
+            if (!termuxInstalled) {
+                Toast.makeText(this, R.string.termux_not_installed, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            if (ContextCompat.checkSelfPermission(this, AgentTools.TERMUX_PERMISSION) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(AgentTools.TERMUX_PERMISSION),
+                    REQ_TERMUX
+                )
+            } else {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.perm_termux)
+                    .setMessage(getString(R.string.termux_ready) + "\n\n" + getString(R.string.termux_allow_external_hint))
+                    .setPositiveButton(R.string.done, null)
+                    .show()
+            }
+        }
 
         // Data Management Actions
         findViewById<MaterialButton>(R.id.btn_manage_memory).setOnClickListener {
@@ -128,6 +157,7 @@ class SettingsActivity : AppCompatActivity() {
             repository.saveBoolean("thinking_enabled", switchThinking.isChecked)
             repository.saveBoolean("web_search_enabled", switchWebSearch.isChecked)
             repository.saveBoolean("auto_speak", switchAutoSpeak.isChecked)
+            repository.saveBoolean("agent_enabled", switchAgent.isChecked)
             repository.saveSetting("voice_name", voiceOptions[voiceSpinner.selectedItemPosition].first)
 
             Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
@@ -173,6 +203,12 @@ class SettingsActivity : AppCompatActivity() {
         updateBadge(R.id.badge_sms, hasPermission(Manifest.permission.SEND_SMS))
         updateBadge(R.id.badge_phone, hasPermission(Manifest.permission.CALL_PHONE))
         updateBadge(R.id.badge_accessibility, ScreenAutomation.available())
+        val termuxOk = runCatching {
+            packageManager.getPackageInfo("com.termux", 0)
+            ContextCompat.checkSelfPermission(this, AgentTools.TERMUX_PERMISSION) ==
+                PackageManager.PERMISSION_GRANTED
+        }.getOrDefault(false)
+        updateBadge(R.id.badge_termux, termuxOk)
     }
 
     private fun hasPermission(permission: String): Boolean =
@@ -193,5 +229,6 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val REQ_PERM = 2001
+        private const val REQ_TERMUX = 2002
     }
 }

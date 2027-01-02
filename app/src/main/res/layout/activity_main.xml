@@ -38,15 +38,6 @@
                 android:layout_weight="1" />
 
             <ImageButton
-                android:id="@+id/btn_mute"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/cd_toggle_voice"
-                android:src="@drawable/ic_volume_off"
-                app:tint="@color/sia_text_primary" />
-
-            <ImageButton
                 android:id="@+id/btn_new_chat"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
@@ -171,29 +162,6 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
-            <!-- Voice banner -->
-            <LinearLayout
-                android:id="@+id/voice_banner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:background="@drawable/bg_pill_listening"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="8dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/voice_banner_text"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/voice_tap_to_stop"
-                    android:textColor="@color/sia_listening"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
             <!-- Rounded input card: text + Think/Search chips + send/mic -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Sia.Card"
@@ -267,17 +235,7 @@
                             android:background="@drawable/bg_circle_send"
                             android:contentDescription="@string/action_send"
                             android:src="@drawable/ic_send"
-                            android:visibility="gone"
                             app:tint="@android:color/white" />
-
-                        <ImageButton
-                            android:id="@+id/mic"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle_mic_idle"
-                            android:contentDescription="@string/voice_listen"
-                            android:src="@drawable/ic_mic"
-                            app:tint="@color/sia_primary" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

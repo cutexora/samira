@@ -9,6 +9,10 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.sia.assistant.R
 import com.sia.assistant.network.DeepSeekClient
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 sealed class SessionRow {
     data class Header(val label: String) : SessionRow()
@@ -50,6 +54,9 @@ class SessionAdapter(
 
     inner class ItemVH(view: View) : RecyclerView.ViewHolder(view) {
         private val title: TextView = view.findViewById(R.id.session_title)
+        private val time: TextView = view.findViewById(R.id.session_time)
+        private val dayFmt = SimpleDateFormat("hh:mm a", Locale.getDefault())
+        private val dateFmt = SimpleDateFormat("MMM d", Locale.getDefault())
 
         init {
             view.setOnClickListener {
@@ -63,6 +70,16 @@ class SessionAdapter(
 
         fun bind(session: DeepSeekClient.DsSession) {
             title.text = session.title.ifBlank { "New chat" }
+            time.text = timeLabel(session.updatedAt)
+        }
+
+        private fun timeLabel(ts: Long): String {
+            if (ts <= 0) return ""
+            val now = Calendar.getInstance()
+            val then = Calendar.getInstance().apply { timeInMillis = ts }
+            val sameDay = now.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
+                now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
+            return if (sameDay) dayFmt.format(Date(ts)) else dateFmt.format(Date(ts))
         }
     }
 

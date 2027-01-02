@@ -19,24 +19,19 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class ChatAdapter(
-    private val onSpeakClick: (String) -> Unit
-) : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
+class ChatAdapter : ListAdapter<ChatItem, ChatAdapter.VH>(DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_chat, parent, false)
-        return VH(view, onSpeakClick)
+        return VH(view)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         holder.bind(getItem(position))
     }
 
-    class VH(
-        view: View,
-        private val onSpeakClick: (String) -> Unit
-    ) : RecyclerView.ViewHolder(view) {
+    class VH(view: View) : RecyclerView.ViewHolder(view) {
         private val userContainer: LinearLayout = view.findViewById(R.id.user_container)
         private val userText: TextView = view.findViewById(R.id.user_text)
         private val userTime: TextView = view.findViewById(R.id.user_time)
@@ -45,7 +40,6 @@ class ChatAdapter(
         private val aiText: TextView = view.findViewById(R.id.ai_text)
         private val aiTime: TextView = view.findViewById(R.id.ai_time)
         private val btnCopy: ImageButton = view.findViewById(R.id.btn_copy)
-        private val btnSpeak: ImageButton = view.findViewById(R.id.btn_speak)
 
         private val timeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
 
@@ -65,11 +59,8 @@ class ChatAdapter(
                 btnCopy.setOnClickListener { v ->
                     val ctx = v.context
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("SIA", item.content))
+                    cm.setPrimaryClip(ClipData.newPlainText("Sia", item.content))
                     Toast.makeText(ctx, ctx.getString(R.string.copied_toast), Toast.LENGTH_SHORT).show()
-                }
-                btnSpeak.setOnClickListener {
-                    onSpeakClick(item.content)
                 }
             }
         }

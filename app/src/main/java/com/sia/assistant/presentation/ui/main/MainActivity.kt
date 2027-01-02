@@ -1,26 +1,17 @@
 package com.sia.assistant.presentation.ui.main
 
-import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.View
-import android.view.animation.AnimationUtils
-import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -46,13 +37,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var repository: AppRepository
     private lateinit var drawerLayout: DrawerLayout
 
-    private lateinit var micBtn: ImageButton
     private lateinit var sendBtn: ImageButton
-    private lateinit var muteBtn: ImageButton
     private lateinit var input: EditText
-    private lateinit var voiceBanner: LinearLayout
-    private lateinit var voiceBannerText: TextView
-    private lateinit var typingIndicator: LinearLayout
+    private lateinit var typingIndicator: View
     private lateinit var emptyState: ScrollView
     private lateinit var recycler: RecyclerView
     private lateinit var userNameView: TextView
@@ -76,12 +63,8 @@ class MainActivity : AppCompatActivity() {
         })[MainViewModel::class.java]
 
         drawerLayout = findViewById(R.id.drawer_layout)
-        micBtn = findViewById(R.id.mic)
         sendBtn = findViewById(R.id.send)
-        muteBtn = findViewById(R.id.btn_mute)
         input = findViewById(R.id.input)
-        voiceBanner = findViewById(R.id.voice_banner)
-        voiceBannerText = findViewById(R.id.voice_banner_text)
         typingIndicator = findViewById(R.id.typing_indicator)
         emptyState = findViewById(R.id.empty_state)
         recycler = findViewById(R.id.recycler)
@@ -95,16 +78,11 @@ class MainActivity : AppCompatActivity() {
             viewModel.loadSessions()
             drawerLayout.openDrawer(GravityCompat.START)
         }
-        muteBtn.setOnClickListener {
-            viewModel.setAutoSpeakEnabled(!viewModel.isAutoSpeakEnabled())
-            updateMuteIcon()
-        }
         findViewById<View>(R.id.btn_new_chat).setOnClickListener {
             viewModel.newChat()
             input.setText("")
             if (drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.closeDrawer(GravityCompat.START)
         }
-        updateMuteIcon()
 
         // ----- Think / Search chips -----
         chipThink.isChecked = repository.getBoolean("thinking_enabled", false)
@@ -117,9 +95,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // ----- Chat list -----
-        adapter = ChatAdapter(onSpeakClick = { text ->
-            if (voice.isSpeaking()) voice.stop() else voice.speak(text)
-        })
+        adapter = ChatAdapter()
         recycler.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
         recycler.adapter = adapter
 
@@ -194,25 +170,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // ----- Voice Controller -----
-        voice = VoiceController(this).apply {
-            init()
-            onTranscript = { text ->
-                input.setText("")
-                viewModel.send(text)
-            }
-            onPartialTranscript = { partial ->
-                voiceBannerText.text = partial
-            }
-            onListeningChange = { listening ->
-                updateListeningUi(listening)
-            }
-            onError = { msg ->
-                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
-            }
-            onTtsStart = {}
-            onTtsEnd = {}
-        }
+        // Silent voice controller (only used when auto-speak is enabled in Settings)
+        voice = VoiceController(this).apply { init() }
 
         // ----- Input & send -----
         val submitMessage = {
@@ -223,43 +182,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
         sendBtn.setOnClickListener { submitMessage() }
-        input.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEND) {
-                submitMessage()
-                true
-            } else {
-                false
-            }
-        }
-        input.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                val hasText = !s.isNullOrBlank()
-                sendBtn.visibility = if (hasText) View.VISIBLE else View.GONE
-                micBtn.visibility = if (hasText) View.GONE else View.VISIBLE
-            }
-        })
-
-        // ----- Mic & voice banner -----
-        micBtn.setOnClickListener {
-            if (voice.isListening) {
-                voice.stopListening()
-            } else {
-                if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) !=
-                    PackageManager.PERMISSION_GRANTED
-                ) {
-                    ActivityCompat.requestPermissions(
-                        this,
-                        arrayOf(Manifest.permission.RECORD_AUDIO),
-                        REQ_MIC
-                    )
-                } else {
-                    voice.startListening()
-                }
-            }
-        }
-        voiceBanner.setOnClickListener { voice.stopListening() }
 
         // ----- Back handling (close drawer first) -----
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -291,39 +213,15 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onStop(owner: LifecycleOwner) {
-                voice.stopListening()
                 stopTypingDots()
             }
         })
-    }
-
-    private fun updateMuteIcon() {
-        muteBtn.setImageResource(
-            if (viewModel.isAutoSpeakEnabled()) R.drawable.ic_volume_up else R.drawable.ic_volume_off
-        )
     }
 
     private fun updateUserUi() {
         val name = viewModel.userName()
         userNameView.text = name
         userAvatar.text = name.trim().firstOrNull()?.uppercase() ?: "S"
-    }
-
-    private fun updateListeningUi(listening: Boolean) {
-        if (listening) {
-            voiceBanner.visibility = View.VISIBLE
-            voiceBannerText.text = getString(R.string.voice_tap_to_stop)
-            micBtn.setBackgroundResource(R.drawable.bg_circle_mic_active)
-            micBtn.setImageResource(R.drawable.ic_stop)
-            micBtn.imageTintList = ContextCompat.getColorStateList(this, android.R.color.white)
-            micBtn.startAnimation(AnimationUtils.loadAnimation(this, R.anim.pulse))
-        } else {
-            voiceBanner.visibility = View.GONE
-            micBtn.clearAnimation()
-            micBtn.setBackgroundResource(R.drawable.bg_circle_mic_idle)
-            micBtn.setImageResource(R.drawable.ic_mic)
-            micBtn.imageTintList = ContextCompat.getColorStateList(this, R.color.sia_primary)
-        }
     }
 
     private fun startTypingDots() {
@@ -350,28 +248,9 @@ class MainActivity : AppCompatActivity() {
         dotAnimators.clear()
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_MIC && grantResults.isNotEmpty() &&
-            grantResults[0] == PackageManager.PERMISSION_GRANTED
-        ) {
-            voice.startListening()
-        } else if (requestCode == REQ_MIC) {
-            Toast.makeText(this, R.string.permission_microphone, Toast.LENGTH_SHORT).show()
-        }
-    }
-
     override fun onDestroy() {
         stopTypingDots()
         voice.shutdown()
         super.onDestroy()
-    }
-
-    companion object {
-        private const val REQ_MIC = 1001
     }
 }
