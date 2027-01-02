@@ -16,6 +16,7 @@ import com.sia.assistant.domain.usecase.SaveMemoryUseCase
 import com.sia.assistant.domain.usecase.SaveReminderUseCase
 import com.sia.assistant.network.DeepSeekClient
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 val SYSTEM_PROMPT = """
 You are SIA, a premium, warm, intelligent AI companion living on the user's phone.
@@ -51,6 +52,12 @@ class MainViewModel(
 
     private val _loginNeeded = MutableLiveData(false)
     val loginNeeded: LiveData<Boolean> = _loginNeeded
+
+    private val _sessions = MutableLiveData<List<SessionRow>>(emptyList())
+    val sessions: LiveData<List<SessionRow>> = _sessions
+
+    private val _openingSession = MutableLiveData(false)
+    val openingSession: LiveData<Boolean> = _openingSession
 
     private var sending = false
     private var validatingToken = false
@@ -94,9 +101,7 @@ class MainViewModel(
                 validatingToken = false
                 if (ok == false) {
                     lastInvalidToken = tok
-                    deepSeek.logout()
-                    _providerSubtitle.value = "Login expired — tap here to login"
-                    _loginNeeded.value = true
+                    handleExpired()
                 }
             }
         }
@@ -104,6 +109,100 @@ class MainViewModel(
 
     fun consumeLoginNeeded() {
         _loginNeeded.value = false
+    }
+
+    private fun handleExpired() {
+        deepSeek.logout()
+        _sessions.value = emptyList()
+        _providerSubtitle.value = "Login expired — tap here to login"
+        _loginNeeded.value = true
+    }
+
+    fun userName(): String =
+        repository.getSetting("deepseek_user_name").orEmpty().ifBlank { "Sia User" }
+
+    /** Refreshes the DeepSeek sessions list for the left drawer. */
+    fun loadSessions() {
+        viewModelScope.launch {
+            if (!deepSeek.isLoggedIn()) {
+                _sessions.value = emptyList()
+                return@launch
+            }
+            try {
+                _sessions.value = buildSessionRows(deepSeek.listSessions(50))
+            } catch (e: DeepSeekClient.TokenExpiredException) {
+                handleExpired()
+            } catch (_: Exception) {
+                // keep whatever list we already have
+            }
+        }
+    }
+
+    /** Opens an existing DeepSeek session and loads its history. */
+    fun openSession(sessionId: String) {
+        viewModelScope.launch {
+            _openingSession.value = true
+            try {
+                val history = deepSeek.fetchHistory(sessionId)
+                _messages.value = history.items
+                deepSeek.setActiveSession(sessionId, history.lastMessageId)
+                _error.value = null
+            } catch (e: DeepSeekClient.TokenExpiredException) {
+                handleExpired()
+            } catch (e: Exception) {
+                _error.value = e.message?.takeIf { it.isNotBlank() } ?: "Could not open chat"
+            } finally {
+                _openingSession.value = false
+            }
+        }
+    }
+
+    /** Starts a brand new DeepSeek chat (fresh session, empty screen). */
+    fun newChat() {
+        viewModelScope.launch {
+            deepSeek.clearSession()
+            ClearChatUseCase(repository).invoke()
+            _messages.value = emptyList()
+            _error.value = null
+        }
+    }
+
+    private fun buildSessionRows(sessions: List<DeepSeekClient.DsSession>): List<SessionRow> {
+        val now = System.currentTimeMillis()
+        val todayKey = dayKey(now)
+        val yesterdayKey = dayKey(now - 24L * 60 * 60 * 1000)
+        val weekAgo = now - 7L * 24 * 60 * 60 * 1000
+        val monthAgo = now - 30L * 24 * 60 * 60 * 1000
+
+        fun bucket(ts: Long): String {
+            if (ts <= 0) return "Older"
+            val key = dayKey(ts)
+            return when {
+                key == todayKey -> "Today"
+                key == yesterdayKey -> "Yesterday"
+                ts >= weekAgo -> "7 Days"
+                ts >= monthAgo -> "30 Days"
+                else -> "Older"
+            }
+        }
+
+        val rows = mutableListOf<SessionRow>()
+        var currentLabel: String? = null
+        for (s in sessions) {
+            val label = bucket(s.updatedAt)
+            if (label != currentLabel) {
+                rows.add(SessionRow.Header(label))
+                currentLabel = label
+            }
+            rows.add(SessionRow.Item(s))
+        }
+        return rows
+    }
+
+    private fun dayKey(ts: Long): String {
+        val cal = Calendar.getInstance()
+        cal.timeInMillis = ts
+        return "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.DAY_OF_YEAR)}"
     }
 
     fun isAutoSpeakEnabled(): Boolean = repository.getBoolean("auto_speak", false)
@@ -164,12 +263,10 @@ class MainViewModel(
                     _speakEvent.value = finalText
                 }
             } catch (e: DeepSeekClient.TokenExpiredException) {
-                deepSeek.logout()
                 removeOrMarkPartial(aiTs, streamBuf.toString())
                 _error.value = "DeepSeek login expired — please login again"
-                _loginNeeded.value = true
-                _providerSubtitle.value = "Login expired — tap here to login"
                 _typing.value = false
+                handleExpired()
             } catch (e: Exception) {
                 val partial = streamBuf.toString()
                 val currentList = _messages.value.orEmpty()

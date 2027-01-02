@@ -10,6 +10,7 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.sia.assistant.data.repository.AppRepository
+import com.sia.assistant.domain.model.ChatItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -90,6 +91,128 @@ class DeepSeekClient(private val context: Context) {
     fun clearSession() {
         repository.saveSetting("deepseek_session_id", "")
         repository.saveSetting("deepseek_parent_id", "")
+    }
+
+    fun setActiveSession(sessionId: String, parentId: Long?) {
+        repository.saveSetting("deepseek_session_id", sessionId)
+        repository.saveSetting("deepseek_parent_id", parentId?.toString() ?: "")
+    }
+
+    data class DsSession(
+        val id: String,
+        val title: String,
+        val updatedAt: Long,
+        val pinned: Boolean
+    )
+
+    data class DsHistory(
+        val items: List<ChatItem>,
+        val lastMessageId: Long?
+    )
+
+    /** Lists the user's DeepSeek chat sessions (newest first). */
+    suspend fun listSessions(count: Int = 50): List<DsSession> = withContext(Dispatchers.IO) {
+        val tok = token()
+        if (tok.isBlank()) throw TokenExpiredException("DeepSeek login required")
+        val root = apiGet(tok, "/chat_session/fetch_page?count=$count")
+        val bd = root.getAsJsonObject("data")?.getAsJsonObject("biz_data")
+            ?: return@withContext emptyList()
+        val arr = bd.getAsJsonArray("chat_sessions") ?: return@withContext emptyList()
+        val out = mutableListOf<DsSession>()
+        for (el in arr) {
+            if (!el.isJsonObject) continue
+            val o = el.asJsonObject
+            val id = o.stringOrNull("id").orEmpty()
+            if (id.isBlank()) continue
+            val title = o.stringOrNull("title").orEmpty().ifBlank { "New chat" }
+            val sec = o.get("updated_at")?.let { runCatching { it.asJsonPrimitive.asDouble }.getOrNull() } ?: 0.0
+            val updatedAt = if (sec > 0) (sec * 1000).toLong() else 0L
+            val pinned = o.get("pinned")?.let { runCatching { it.asJsonPrimitive.asBoolean }.getOrNull() } ?: false
+            out.add(DsSession(id, title, updatedAt, pinned))
+        }
+        out
+    }
+
+    /** Fetches a DeepSeek session's full message history and maps it to chat items. */
+    suspend fun fetchHistory(sessionId: String): DsHistory = withContext(Dispatchers.IO) {
+        val tok = token()
+        if (tok.isBlank()) throw TokenExpiredException("DeepSeek login required")
+        val encoded = java.net.URLEncoder.encode(sessionId, "UTF-8")
+        val root = apiGet(tok, "/chat/history_messages?chat_session_id=$encoded")
+        val bd = root.getAsJsonObject("data")?.getAsJsonObject("biz_data")
+            ?: return@withContext DsHistory(emptyList(), null)
+        val arr = bd.getAsJsonArray("chat_messages")
+            ?: return@withContext DsHistory(emptyList(), null)
+        val items = mutableListOf<ChatItem>()
+        var lastAssistantId: Long? = null
+        var lastAnyId: Long? = null
+        for (el in arr) {
+            if (!el.isJsonObject) continue
+            val o = el.asJsonObject
+            val mid = o.get("message_id")?.let { runCatching { it.asJsonPrimitive.asLong }.getOrNull() } ?: continue
+            val role = o.stringOrNull("role").orEmpty()
+            val isUser = role.equals("USER", true)
+            val content = buildString {
+                val frs = o.getAsJsonArray("fragments")
+                if (frs != null) {
+                    for (f in frs) {
+                        if (!f.isJsonObject) continue
+                        val fo = f.asJsonObject
+                        val type = fo.stringOrNull("type").orEmpty()
+                        if (type.equals("THINK", true)) continue
+                        val c = fo.stringOrNull("content").orEmpty()
+                        if (c.isNotEmpty()) append(c)
+                    }
+                }
+            }.ifBlank { o.stringOrNull("content").orEmpty() }
+            val sec = o.get("inserted_at")?.let { runCatching { it.asJsonPrimitive.asDouble }.getOrNull() } ?: 0.0
+            val ts = if (sec > 0) (sec * 1000).toLong() else System.currentTimeMillis()
+            if (content.isNotBlank()) {
+                items.add(ChatItem(mid, if (isUser) "user" else "assistant", content.trim(), ts))
+            }
+            lastAnyId = mid
+            if (!isUser) lastAssistantId = mid
+        }
+        DsHistory(items, lastAssistantId ?: lastAnyId)
+    }
+
+    /** Fetches the logged-in DeepSeek profile display name (best effort). */
+    suspend fun fetchProfileName(): String? = withContext(Dispatchers.IO) {
+        val tok = token()
+        if (tok.isBlank()) return@withContext null
+        try {
+            val root = apiGet(tok, "/users/current")
+            val bd = root.getAsJsonObject("data")?.getAsJsonObject("biz_data")
+            val profile = bd?.getAsJsonObject("id_profile")
+            val name = profile?.stringOrNull("name")?.takeIf { it.isNotBlank() }
+                ?: profile?.stringOrNull("email")?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                ?: bd?.stringOrNull("email")?.substringBefore("@")?.takeIf { it.isNotBlank() }
+            name?.trim()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun apiGet(tok: String, path: String): JsonObject {
+        val request = Request.Builder()
+            .url("$BASE$path")
+            .headers(authHeaders(tok))
+            .get()
+            .build()
+        client.newCall(request).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val parsed = parseHttpError(response.code, raw)
+                if (response.code == 401 || response.code == 403 || raw.contains("40002") || raw.contains("40003") || parsed.contains("INVALID_TOKEN", true)) {
+                    throw TokenExpiredException("DeepSeek login expired — please login again")
+                }
+                throw IllegalStateException(parsed)
+            }
+            val root = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull()
+                ?: throw IllegalStateException("DeepSeek: bad response")
+            checkBizError(raw, root, "request")
+            return root
+        }
     }
 
     /**

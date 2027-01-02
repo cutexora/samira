@@ -140,8 +140,11 @@ class LoginActivity : AppCompatActivity() {
             when (result) {
                 true -> {
                     handledToken = true
-                    AppRepository.getInstance(this@LoginActivity).saveSetting("deepseek_token", clean)
+                    val repo = AppRepository.getInstance(this@LoginActivity)
+                    repo.saveSetting("deepseek_token", clean)
                     app.deepSeek.clearSession()
+                    val name = withContext(Dispatchers.IO) { app.deepSeek.fetchProfileName() }
+                    if (!name.isNullOrBlank()) repo.saveSetting("deepseek_user_name", name)
                     Toast.makeText(this@LoginActivity, R.string.login_success_toast, Toast.LENGTH_SHORT).show()
                     setResult(RESULT_OK)
                     finish()

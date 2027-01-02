@@ -6,6 +6,8 @@ import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.EditorInfo
@@ -15,41 +17,48 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sia.assistant.R
 import com.sia.assistant.data.repository.AppRepository
 import com.sia.assistant.di.SiaApp
 import com.sia.assistant.presentation.ui.login.LoginActivity
 import com.sia.assistant.presentation.ui.settings.SettingsActivity
-import com.sia.assistant.presentation.ui.sheets.MemoryBottomSheet
-import com.sia.assistant.presentation.ui.sheets.RemindersBottomSheet
 import com.sia.assistant.service.voice.VoiceController
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var adapter: ChatAdapter
+    private lateinit var sessionAdapter: SessionAdapter
     private lateinit var viewModel: MainViewModel
     private lateinit var voice: VoiceController
+    private lateinit var repository: AppRepository
+    private lateinit var drawerLayout: DrawerLayout
 
-    private lateinit var headerSubtitle: TextView
     private lateinit var micBtn: ImageButton
+    private lateinit var sendBtn: ImageButton
+    private lateinit var muteBtn: ImageButton
+    private lateinit var input: EditText
     private lateinit var voiceBanner: LinearLayout
     private lateinit var voiceBannerText: TextView
     private lateinit var typingIndicator: LinearLayout
+    private lateinit var emptyState: ScrollView
+    private lateinit var recycler: RecyclerView
+    private lateinit var userNameView: TextView
+    private lateinit var userAvatar: TextView
 
     private val dotAnimators = mutableListOf<ObjectAnimator>()
-    private var defaultSubtitle: String = "Online"
     private var loginPrompted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,7 +66,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         val app = application as SiaApp
-        val repository = AppRepository.getInstance(this)
+        repository = AppRepository.getInstance(this)
 
         viewModel = ViewModelProvider(this, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -66,52 +75,73 @@ class MainActivity : AppCompatActivity() {
             }
         })[MainViewModel::class.java]
 
-        headerSubtitle = findViewById(R.id.header_subtitle)
-        findViewById<View>(R.id.header_container).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
-        val recycler = findViewById<RecyclerView>(R.id.recycler)
-        val emptyState = findViewById<ScrollView>(R.id.empty_state)
-        val input = findViewById<EditText>(R.id.input)
-        val send = findViewById<ImageButton>(R.id.send)
+        drawerLayout = findViewById(R.id.drawer_layout)
         micBtn = findViewById(R.id.mic)
+        sendBtn = findViewById(R.id.send)
+        muteBtn = findViewById(R.id.btn_mute)
+        input = findViewById(R.id.input)
         voiceBanner = findViewById(R.id.voice_banner)
         voiceBannerText = findViewById(R.id.voice_banner_text)
         typingIndicator = findViewById(R.id.typing_indicator)
+        emptyState = findViewById(R.id.empty_state)
+        recycler = findViewById(R.id.recycler)
+        userNameView = findViewById(R.id.user_name)
+        userAvatar = findViewById(R.id.user_avatar)
+        val chipThink = findViewById<Chip>(R.id.chip_think)
+        val chipSearch = findViewById<Chip>(R.id.chip_search)
 
-        // Quick Action Chips
-        findViewById<Chip>(R.id.chip_reminders).setOnClickListener {
-            RemindersBottomSheet().show(supportFragmentManager, "reminders")
+        // ----- Top bar -----
+        findViewById<View>(R.id.btn_menu).setOnClickListener {
+            viewModel.loadSessions()
+            drawerLayout.openDrawer(GravityCompat.START)
         }
-        findViewById<Chip>(R.id.chip_memory).setOnClickListener {
-            MemoryBottomSheet().show(supportFragmentManager, "memory")
+        muteBtn.setOnClickListener {
+            viewModel.setAutoSpeakEnabled(!viewModel.isAutoSpeakEnabled())
+            updateMuteIcon()
         }
-        findViewById<Chip>(R.id.chip_clear).setOnClickListener {
-            confirmClearChat()
+        findViewById<View>(R.id.btn_new_chat).setOnClickListener {
+            viewModel.newChat()
+            input.setText("")
+            if (drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.closeDrawer(GravityCompat.START)
+        }
+        updateMuteIcon()
+
+        // ----- Think / Search chips -----
+        chipThink.isChecked = repository.getBoolean("thinking_enabled", false)
+        chipSearch.isChecked = repository.getBoolean("web_search_enabled", true)
+        chipThink.setOnCheckedChangeListener { _, checked ->
+            repository.saveBoolean("thinking_enabled", checked)
+        }
+        chipSearch.setOnCheckedChangeListener { _, checked ->
+            repository.saveBoolean("web_search_enabled", checked)
         }
 
-        // Empty State Prompt Cards
-        val promptBindings = listOf(
-            R.id.prompt_card_1 to getString(R.string.prompt_1),
-            R.id.prompt_card_2 to getString(R.string.prompt_2),
-            R.id.prompt_card_3 to getString(R.string.prompt_3),
-            R.id.prompt_card_4 to getString(R.string.prompt_4)
-        )
-        promptBindings.forEach { (id, promptText) ->
-            findViewById<MaterialCardView>(id).setOnClickListener {
-                viewModel.send(promptText)
-            }
-        }
-
-        // Chat RecyclerView
+        // ----- Chat list -----
         adapter = ChatAdapter(onSpeakClick = { text ->
             if (voice.isSpeaking()) voice.stop() else voice.speak(text)
         })
-        val lm = LinearLayoutManager(this).apply { stackFromEnd = true }
-        recycler.layoutManager = lm
+        recycler.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
         recycler.adapter = adapter
 
-        // Observers
+        // ----- Sessions drawer -----
+        sessionAdapter = SessionAdapter { session ->
+            drawerLayout.closeDrawer(GravityCompat.START)
+            viewModel.openSession(session.id)
+        }
+        findViewById<RecyclerView>(R.id.drawer_sessions).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = sessionAdapter
+        }
+        findViewById<View>(R.id.drawer_user_row).setOnClickListener {
+            drawerLayout.closeDrawer(GravityCompat.START)
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<View>(R.id.btn_drawer_settings).setOnClickListener {
+            drawerLayout.closeDrawer(GravityCompat.START)
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
+        // ----- Observers -----
         viewModel.messages.observe(this) { items ->
             adapter.submitList(items) {
                 if (items.isNotEmpty()) {
@@ -128,10 +158,17 @@ class MainActivity : AppCompatActivity() {
             if (isTyping) startTypingDots() else stopTypingDots()
         }
 
-        viewModel.providerSubtitle.observe(this) { subtitle ->
-            defaultSubtitle = subtitle
-            if (!voice.isListening && !voice.isSpeaking()) {
-                headerSubtitle.text = subtitle
+        viewModel.sessions.observe(this) { rows ->
+            sessionAdapter.submitList(rows)
+        }
+
+        viewModel.openingSession.observe(this) { opening ->
+            if (opening) {
+                typingIndicator.visibility = View.VISIBLE
+                startTypingDots()
+            } else if (viewModel.typing.value != true) {
+                typingIndicator.visibility = View.GONE
+                stopTypingDots()
             }
         }
 
@@ -157,7 +194,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Voice Controller
+        // ----- Voice Controller -----
         voice = VoiceController(this).apply {
             init()
             onTranscript = { text ->
@@ -173,15 +210,11 @@ class MainActivity : AppCompatActivity() {
             onError = { msg ->
                 Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
             }
-            onTtsStart = {
-                headerSubtitle.text = getString(R.string.status_speaking)
-            }
-            onTtsEnd = {
-                if (!voice.isListening) headerSubtitle.text = defaultSubtitle
-            }
+            onTtsStart = {}
+            onTtsEnd = {}
         }
 
-        // Send Button & Keyboard Action
+        // ----- Input & send -----
         val submitMessage = {
             val text = input.text.toString().trim()
             if (text.isNotEmpty()) {
@@ -189,7 +222,7 @@ class MainActivity : AppCompatActivity() {
                 viewModel.send(text)
             }
         }
-        send.setOnClickListener { submitMessage() }
+        sendBtn.setOnClickListener { submitMessage() }
         input.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEND) {
                 submitMessage()
@@ -198,8 +231,17 @@ class MainActivity : AppCompatActivity() {
                 false
             }
         }
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val hasText = !s.isNullOrBlank()
+                sendBtn.visibility = if (hasText) View.VISIBLE else View.GONE
+                micBtn.visibility = if (hasText) View.GONE else View.VISIBLE
+            }
+        })
 
-        // Mic Button & Voice Banner Stop
+        // ----- Mic & voice banner -----
         micBtn.setOnClickListener {
             if (voice.isListening) {
                 voice.stopListening()
@@ -219,6 +261,18 @@ class MainActivity : AppCompatActivity() {
         }
         voiceBanner.setOnClickListener { voice.stopListening() }
 
+        // ----- Back handling (close drawer first) -----
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 voice.init()
@@ -226,8 +280,11 @@ class MainActivity : AppCompatActivity() {
 
             override fun onResume(owner: LifecycleOwner) {
                 viewModel.loadConfig()
+                updateUserUi()
                 val app = application as SiaApp
-                if (!app.deepSeek.isLoggedIn() && !loginPrompted) {
+                if (app.deepSeek.isLoggedIn()) {
+                    viewModel.loadSessions()
+                } else if (!loginPrompted) {
                     loginPrompted = true
                     startActivity(Intent(this@MainActivity, LoginActivity::class.java))
                 }
@@ -240,18 +297,28 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun updateMuteIcon() {
+        muteBtn.setImageResource(
+            if (viewModel.isAutoSpeakEnabled()) R.drawable.ic_volume_up else R.drawable.ic_volume_off
+        )
+    }
+
+    private fun updateUserUi() {
+        val name = viewModel.userName()
+        userNameView.text = name
+        userAvatar.text = name.trim().firstOrNull()?.uppercase() ?: "S"
+    }
+
     private fun updateListeningUi(listening: Boolean) {
         if (listening) {
             voiceBanner.visibility = View.VISIBLE
             voiceBannerText.text = getString(R.string.voice_tap_to_stop)
-            headerSubtitle.text = getString(R.string.status_listening)
             micBtn.setBackgroundResource(R.drawable.bg_circle_mic_active)
             micBtn.setImageResource(R.drawable.ic_stop)
             micBtn.imageTintList = ContextCompat.getColorStateList(this, android.R.color.white)
             micBtn.startAnimation(AnimationUtils.loadAnimation(this, R.anim.pulse))
         } else {
             voiceBanner.visibility = View.GONE
-            headerSubtitle.text = defaultSubtitle
             micBtn.clearAnimation()
             micBtn.setBackgroundResource(R.drawable.bg_circle_mic_idle)
             micBtn.setImageResource(R.drawable.ic_mic)
@@ -281,18 +348,6 @@ class MainActivity : AppCompatActivity() {
     private fun stopTypingDots() {
         dotAnimators.forEach { it.cancel() }
         dotAnimators.clear()
-    }
-
-    private fun confirmClearChat() {
-        if (viewModel.messages.value.isNullOrEmpty()) return
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.clear_chat_title)
-            .setMessage(R.string.clear_chat_message)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.clear_chat) { _, _ ->
-                viewModel.clearChat()
-            }
-            .show()
     }
 
     override fun onRequestPermissionsResult(
