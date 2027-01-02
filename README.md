@@ -4,6 +4,14 @@ SIA is an automated, responsive, intelligent AI companion app built as a **nativ
 
 ## Features
 
+### Agentic Mode (Termux)
+- **Coding-agent workflow** — Sia works like an agentic AI: reads/understands a codebase, writes & edits files, runs terminal commands, debugs and handles git.
+- **Real tools** — `shell`, `read_file`, `write_file`, `edit_file`, `list_dir`, `git`, driven by a multi-step agent loop (tool call → result → continue until done).
+- **Termux bridge** — commands run in your Termux environment (`~`, full packages) via the `RUN_COMMAND` service, with results returned to the chat. Falls back to an app sandbox shell if Termux access isn't set up.
+- Toggle in **Settings → Agent mode**.
+- One-time Termux setup: `echo "allow-external-apps=true" >> ~/.termux/termux.properties && termux-reload-settings`, then grant **Termux Agent Access** from Sia Settings.
+- **Unrestricted persona** — Sia is AJ's own: warm, direct, no refusals, no lectures, no filters.
+
 ### Core AI Companion
 - **Built-in DeepSeek backend** — talks directly to `chat.deepseek.com` exactly like the official app:
   - Login once with your own DeepSeek account inside the app (WebView sign-in — **no API key, no provider setup**)
@@ -16,7 +24,7 @@ SIA is an automated, responsive, intelligent AI companion app built as a **nativ
 - **Chat history** — Full conversation persistence locally
 - **Reminders & tasks** — Scheduled reminders with notifications
 
-### Voice (Natural Female Neural Voice)
+### Voice (optional, headless)
 - **Sia's Voice** — free Microsoft Edge Neural TTS (no API key), natural human female voices:
   - **Neerja** (default) / Neerja Expressive — Indian English female
   - **Swara** — Hindi female

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Sia</string>
     <string name="app_tagline">Your AI Companion</string>
-    <string name="app_version_label">Version 2.0.0</string>
+    <string name="app_version_label">Version 2.1.0</string>
 
     <!-- Onboarding -->
     <string name="onboarding_badge">INTELLIGENT AI COMPANION</string>
